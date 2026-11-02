@@ -18,12 +18,18 @@ export const chatService = {
     const safeOffset = Math.max(toPositiveInt(offset, 0), 0);
     const result = await apiClient.get(`/api/chats?limit=${safeLimit}&offset=${safeOffset}`);
 
-    const payload = result.data || {};
+    const payload = result.data;
+    const total = payload?.total == null ? NaN : Number(payload.total);
+    if (!Array.isArray(payload?.chats) || !Number.isFinite(total)) {
+      throw new Error('Backend returned an invalid chat history page.');
+    }
+    const responseLimit = payload.limit == null || payload.limit === '' ? NaN : Number(payload.limit);
+    const responseOffset = payload.offset == null || payload.offset === '' ? NaN : Number(payload.offset);
     return {
-      chats: Array.isArray(payload.chats) ? payload.chats : [],
-      total: Number(payload.total) || 0,
-      limit: Number(payload.limit) || safeLimit,
-      offset: Number(payload.offset) || safeOffset,
+      chats: payload.chats,
+      total,
+      limit: Number.isFinite(responseLimit) ? responseLimit : safeLimit,
+      offset: Number.isFinite(responseOffset) ? responseOffset : safeOffset,
     };
   },
 

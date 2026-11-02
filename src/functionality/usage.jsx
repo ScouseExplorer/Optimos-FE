@@ -4,13 +4,15 @@ import { useUsageData } from '../usage/useUsageData';
 import './usage.css';
 
 const numberOrDash = (value) => {
+  if (value === null || value === undefined || value === '') return '—';
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed.toLocaleString() : '—';
 };
 
-const moneyOrDash = (value) => {
+const amountOrDash = (value) => {
+  if (value === null || value === undefined || value === '') return '—';
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? `$${parsed.toFixed(2)}` : '—';
+  return Number.isFinite(parsed) ? parsed.toFixed(2) : '—';
 };
 
 export default function UsagePage() {
@@ -75,7 +77,7 @@ export default function UsagePage() {
                         <td>{entry?.created_at ? new Date(entry.created_at).toLocaleString() : 'Unknown'}</td>
                         <td>{entry?.status || 'n/a'}</td>
                         <td>{numberOrDash(entry?.tokens_used ?? entry?.tokens)}</td>
-                        <td>{moneyOrDash(entry?.estimated_cost ?? entry?.cost_estimate)}</td>
+                        <td>{amountOrDash(entry?.estimated_cost ?? entry?.cost_estimate)}</td>
                         <td>{numberOrDash(entry?.credits_charged)}</td>
                       </tr>
                     ))}

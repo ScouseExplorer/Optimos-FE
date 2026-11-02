@@ -3,27 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import './onboarding.css';
 
 const initialSteps = [
-  { title: 'Connect LinkedIn', description: 'Sync your profile and let Optimos understand your audience.', done: false, accent: 'cyan' },
-  { title: 'Set your focus', description: 'Choose brand growth, lead generation, or thought leadership.', done: false, accent: 'violet' },
-  { title: 'Launch your first post', description: 'Use the scheduler to publish a strong opening post.', done: false, accent: 'pink' },
+  { title: 'Review your profile', description: 'Confirm the account details returned by your backend.', accent: 'cyan' },
+  { title: 'Check your plan', description: 'Review the subscription, entitlements, and limits returned for your account.', accent: 'violet' },
+  { title: 'Create a post', description: 'Save a draft or schedule a post using the backend-connected scheduler.', accent: 'pink' },
 ];
 
 const quickActions = [
-  { title: 'Open AI assistant', detail: 'Generate positioning copy and post ideas in minutes.', path: '/aichat', badge: 'Fastest start' },
-  { title: 'View dashboard', detail: 'Track growth, reach, and engagement from one place.', path: '/dashboard', badge: 'Live insights' },
-  { title: 'Schedule content', detail: 'Plan your next batch of posts without the scramble.', path: '/contentscheduler', badge: 'Smart timing' },
+  { title: 'Open AI assistant', detail: 'Generate content through the connected AI service.', path: '/aichat' },
+  { title: 'View dashboard', detail: 'Review account, subscription, usage, and post data from the backend.', path: '/dashboard' },
+  { title: 'Schedule content', detail: 'Create and manage posts stored by the backend.', path: '/contentscheduler' },
 ];
 
 const highlights = [
-  'Profile optimization in under 10 minutes',
-  'AI-generated hooks and content direction',
-  'Weekly momentum tracking and reporting',
+  'Review the profile and settings returned for your account',
+  'Generate content using the connected AI service',
+  'Manage posts and review backend-provided usage',
 ];
 
 export default function Onboarding() {
   const navigate = useNavigate();
   const steps = initialSteps;
-  const completedCount = steps.filter((step) => step.done).length;
 
   return (
     <div className="onboarding-page">
@@ -54,17 +53,12 @@ export default function Onboarding() {
           </div>
 
           <div className="onboarding-card onboarding-card--highlight">
-            <div className="onboarding-progress">
-              <div className="onboarding-progress__bar">
-                <span style={{ width: `${(completedCount / steps.length) * 100}%` }} />
-              </div>
-              <p>{completedCount} of {steps.length} steps completed</p>
-            </div>
+            <p className="onboarding-eyebrow">Suggested setup</p>
 
             <ul className="onboarding-checklist">
               {steps.map((step) => (
-                <li key={step.title} className={`${step.done ? 'is-complete' : ''} onboarding-step--${step.accent}`}>
-                  <span className="check-pill">{step.done ? '✓' : '•'}</span>
+                <li key={step.title} className={`onboarding-step--${step.accent}`}>
+                  <span className="check-pill">•</span>
                   <div>
                     <strong>{step.title}</strong>
                     <p>{step.description}</p>
@@ -86,7 +80,6 @@ export default function Onboarding() {
             <div className="onboarding-tiles">
               {quickActions.map((action) => (
                 <button key={action.title} className="onboarding-tile" onClick={() => navigate(action.path)}>
-                  <span className="onboarding-tile__badge">{action.badge}</span>
                   <strong>{action.title}</strong>
                   <span>{action.detail}</span>
                 </button>

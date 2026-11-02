@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { creditsService } from '../api/creditsService';
 
 const asNumber = (value) => {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -49,8 +50,8 @@ export function useCreditsData() {
         creditsService.getFeatureCosts(),
       ]);
 
-      setWallet(walletData || null);
-      setFeatureCosts(costsData || []);
+      setWallet(walletData);
+      setFeatureCosts(costsData);
       await loadTransactionsPage({ nextLimit: limit, nextOffset: 0, withLoader: false });
     } catch (loadError) {
       setError(loadError?.message || 'Unable to load credits data right now.');

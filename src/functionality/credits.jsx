@@ -7,10 +7,11 @@ const numberOrFallback = (value, fallback = 'N/A') => {
   return Number.isFinite(value) ? value.toLocaleString() : fallback;
 };
 
-const moneyOrFallback = (value) => {
+const amountOrFallback = (value) => {
+  if (value === null || value === undefined || value === '') return 'N/A';
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return 'N/A';
-  return `$${parsed.toFixed(2)}`;
+  return parsed.toLocaleString();
 };
 
 export default function CreditsPage() {
@@ -121,7 +122,7 @@ export default function CreditsPage() {
                         <td>{tx?.created_at ? new Date(tx.created_at).toLocaleString() : 'Unknown'}</td>
                         <td>{tx?.type || tx?.category || 'n/a'}</td>
                         <td>{tx?.description || tx?.reason || '—'}</td>
-                        <td>{moneyOrFallback(tx?.amount)}</td>
+                        <td>{amountOrFallback(tx?.amount)}</td>
                         <td>{numberOrFallback(Number(tx?.balance_after ?? tx?.balance), 'N/A')}</td>
                       </tr>
                     ))}

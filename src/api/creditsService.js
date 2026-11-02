@@ -6,12 +6,12 @@ import { apiClient } from './client';
 /** @typedef {import('../types/apiModels').PaginatedResponse<CreditTransaction>} CreditTransactionPage */
 
 const normalizePagination = ({ payload, fallbackLimit, fallbackOffset }) => {
-  const limit = Number(payload?.limit);
-  const offset = Number(payload?.offset);
+  const parsedLimit = payload?.limit == null || payload.limit === '' ? NaN : Number(payload.limit);
+  const parsedOffset = payload?.offset == null || payload.offset === '' ? NaN : Number(payload.offset);
 
   return {
-    limit: Number.isFinite(limit) ? limit : fallbackLimit,
-    offset: Number.isFinite(offset) ? offset : fallbackOffset,
+    limit: Number.isFinite(parsedLimit) ? parsedLimit : fallbackLimit,
+    offset: Number.isFinite(parsedOffset) ? parsedOffset : fallbackOffset,
   };
 };
 
@@ -19,7 +19,10 @@ export const creditsService = {
   /** @returns {Promise<CreditWallet|null>} */
   async getWallet() {
     const result = await apiClient.get('/api/credits/wallet');
-    return result.data || null;
+    if (!result.data || typeof result.data !== 'object' || Array.isArray(result.data)) {
+      throw new Error('Backend returned an invalid credits wallet.');
+    }
+    return result.data;
   },
 
   /** @returns {Promise<CreditTransactionPage>} */
@@ -28,7 +31,16 @@ export const creditsService = {
     const safeOffset = Math.max(Number(offset) || 0, 0);
 
     const result = await apiClient.get(`/api/credits/transactions?limit=${safeLimit}&offset=${safeOffset}`);
-    const payload = result.data || {};
+    const payload = result.data;
+    const items = Array.isArray(payload?.items)
+      ? payload.items
+      : Array.isArray(payload?.transactions)
+        ? payload.transactions
+        : null;
+    const total = payload?.total == null ? NaN : Number(payload.total);
+    if (!items || !Number.isFinite(total)) {
+      throw new Error('Backend returned an invalid transaction page.');
+    }
     const pagination = normalizePagination({
       payload,
       fallbackLimit: safeLimit,
@@ -36,12 +48,8 @@ export const creditsService = {
     });
 
     return {
-      items: Array.isArray(payload.items)
-        ? payload.items
-        : Array.isArray(payload.transactions)
-          ? payload.transactions
-          : [],
-      total: Number(payload.total) || 0,
+      items,
+      total,
       limit: pagination.limit,
       offset: pagination.offset,
     };
@@ -64,6 +72,6 @@ export const creditsService = {
       return payload.costs;
     }
 
-    return [];
+    throw new Error('Backend returned an invalid feature-cost response.');
   },
 };

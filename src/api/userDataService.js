@@ -7,24 +7,33 @@ import { apiClient } from './client';
 /** @typedef {import('../types/apiModels').PaginatedResponse<Opinion>} OpinionPage */
 /** @typedef {import('../types/apiModels').PaginatedResponse<UserPost>} UserPostPage */
 
-const toSafeNumber = (value, fallback) => {
+const toSafeNumber = (value) => {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  return Number.isFinite(parsed) ? parsed : null;
 };
 
 const normalizePage = (payload, fallbackLimit, fallbackOffset) => ({
-  items: Array.isArray(payload?.items) ? payload.items : [],
-  total: toSafeNumber(payload?.total, 0),
-  limit: toSafeNumber(payload?.limit, fallbackLimit),
-  offset: toSafeNumber(payload?.offset, fallbackOffset),
+  items: payload.items,
+  total: toSafeNumber(payload.total),
+  limit: toSafeNumber(payload.limit) ?? fallbackLimit,
+  offset: toSafeNumber(payload.offset) ?? fallbackOffset,
 });
 
 const listResource = async (path, { limit = 10, offset = 0 } = {}) => {
-  const safeLimit = Math.min(Math.max(toSafeNumber(limit, 10), 1), 100);
-  const safeOffset = Math.max(toSafeNumber(offset, 0), 0);
+  const safeLimit = Math.min(Math.max(toSafeNumber(limit) ?? 10, 1), 100);
+  const safeOffset = Math.max(toSafeNumber(offset) ?? 0, 0);
 
   const result = await apiClient.get(`${path}?limit=${safeLimit}&offset=${safeOffset}`);
-  return normalizePage(result.data || {}, safeLimit, safeOffset);
+  const payload = result.data;
+  if (
+    !payload ||
+    !Array.isArray(payload.items) ||
+    toSafeNumber(payload.total) === null
+  ) {
+    throw new Error('Backend returned an invalid paginated response.');
+  }
+  return normalizePage(payload, safeLimit, safeOffset);
 };
 
 const createResource = async (path, payload) => {

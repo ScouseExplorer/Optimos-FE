@@ -1,6 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import './contentscheduler.css';
 import InternalAppShell from '../layout/InternalAppShell.jsx';
+import { chatService } from '../api/chatService';
+import { userDataService } from '../api/userDataService';
 
 /* ══════════════════════════════════════════
    CONSTANTS & DATA
@@ -11,29 +13,25 @@ const MONTH_NAMES = [
   'July','August','September','October','November','December',
 ];
 
-const TYPE_LABELS  = { article:'Article', short:'Short post', image:'Image', poll:'Poll', video:'Video' };
-const TYPE_CLASSES = { article:'type-pill--article', short:'type-pill--short', image:'type-pill--image', poll:'type-pill--poll', video:'type-pill--video' };
+const EMPTY_FORM = { text:'', date:'', time:'', status:'' };
 
-const AI_IDEAS = [
-  `3 LinkedIn habits that boosted my profile views by 340% in 30 days — and none of them involve posting every day.\n\nThread below 👇`,
-  `Unpopular opinion: your LinkedIn headline is hurting your career.\n\nMost people use it to list their job title. The best professionals use it to communicate value.\n\nHere's the formula I give every client:`,
-  `I analysed 100 viral LinkedIn posts last month. Here's what they all had in common:\n\n1. They opened with a bold statement\n2. They told a story\n3. They ended with a clear question\n\nSimple? Yes. But almost nobody does all three.`,
-];
+const formatPost = post => {
+  const scheduledAt = post.scheduled_at ? new Date(post.scheduled_at) : null;
+  const hasScheduledAt = scheduledAt && !Number.isNaN(scheduledAt.getTime());
+  const date = hasScheduledAt
+    ? `${scheduledAt.getFullYear()}-${String(scheduledAt.getMonth() + 1).padStart(2, '0')}-${String(scheduledAt.getDate()).padStart(2, '0')}`
+    : '';
 
-const INITIAL_POSTS = [
-  { id:1,  text:'5 things I learned scaling LinkedIn from 0 to 10K followers in 90 days',           type:'article', date:'2026-05-28', time:'09:00', status:'scheduled' },
-  { id:2,  text:"What's your biggest challenge growing on LinkedIn right now?",                      type:'poll',    date:'2026-05-30', time:'12:00', status:'scheduled' },
-  { id:3,  text:'Behind the scenes: how I structure my content week for maximum reach',              type:'image',   date:'2026-06-02', time:'08:30', status:'draft' },
-  { id:4,  text:'The one LinkedIn headline mistake 90% of people make (and how to fix it)',         type:'article', date:'2026-05-20', time:'09:00', status:'published' },
-  { id:5,  text:'3 content formats that consistently get 10x more impressions on LinkedIn',         type:'short',   date:'2026-05-22', time:'11:00', status:'published' },
-  { id:6,  text:'Why your LinkedIn profile photo is costing you connections',                       type:'image',   date:'2026-05-14', time:'08:00', status:'published' },
-  { id:7,  text:'My exact outreach message template — 47% acceptance rate',                         type:'short',   date:'2026-05-06', time:'09:30', status:'published' },
-  { id:8,  text:'LinkedIn algorithm changes in 2026: what actually matters now',                    type:'article', date:'2026-05-10', time:'10:00', status:'published' },
-  { id:9,  text:'Quick poll: which content type gets the most engagement for you?',                 type:'poll',    date:'2026-05-17', time:'13:00', status:'published' },
-  { id:10, text:'Video breakdown: building a content system in 1 hour a week',                      type:'video',   date:'2026-06-05', time:'09:00', status:'scheduled' },
-  { id:11, text:'Draft: thought leadership piece on AI and professional branding',                   type:'article', date:'2026-06-10', time:'09:00', status:'draft' },
-  { id:12, text:'Draft: carousel post about connection building tactics',                           type:'image',   date:'2026-06-12', time:'10:00', status:'draft' },
-];
+  return {
+    ...post,
+    id: post.id ?? post.post_id,
+    text: post.body ?? post.content ?? post.title ?? '',
+    date,
+    time: hasScheduledAt
+      ? `${String(scheduledAt.getHours()).padStart(2, '0')}:${String(scheduledAt.getMinutes()).padStart(2, '0')}`
+      : '',
+  };
+};
 
 /* ══════════════════════════════════════════
    TOAST HOOK
@@ -150,7 +148,8 @@ function Calendar({ year, month, posts, onDayClick, onPostClick, onMonthChange }
 
 function PostQueue({ posts, filter, onFilterChange, onEdit, onDelete }) {
   const filtered = filter === 'all' ? posts : posts.filter(p => p.status === filter);
-  const sorted   = [...filtered].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const sorted   = [...filtered].sort((a, b) => a.date.localeCompare(b.date));
+  const statuses = [...new Set(posts.map(post => post.status).filter(Boolean))];
 
   const fmtDate = dateStr => {
     const d = new Date(dateStr + 'T12:00:00');
@@ -162,7 +161,7 @@ function PostQueue({ posts, filter, onFilterChange, onEdit, onDelete }) {
       <div className="queue-header">
         <span className="queue-title">Post queue</span>
         <div className="queue-filter">
-          {['all','scheduled','draft'].map(f => (
+          {['all', ...statuses].map(f => (
             <button
               key={f}
               className={`filter-btn${filter === f ? ' filter-btn--active' : ''}`}
@@ -183,13 +182,17 @@ function PostQueue({ posts, filter, onFilterChange, onEdit, onDelete }) {
         {sorted.map(p => (
           <div key={p.id} className="queue-item" onClick={() => onEdit(p)}>
             <div className="queue-item__top">
-              <div className="queue-item__text">{p.text}</div>
-              <span className={`queue-status queue-status--${p.status}`}>{p.status}</span>
+              <div className="queue-item__text">{p.text || 'Content unavailable'}</div>
+              <span className={`queue-status queue-status--${p.status || 'unknown'}`}>
+                {p.status || 'Status unavailable'}
+              </span>
             </div>
             <div className="queue-item__meta">
               <div className="queue-meta-left">
-                <span className={`type-pill ${TYPE_CLASSES[p.type]}`}>{TYPE_LABELS[p.type]}</span>
-                <span className="queue-date">{fmtDate(p.date)} · {p.time}</span>
+                <span className="queue-date">
+                  {p.date ? fmtDate(p.date) : 'Date unavailable'}
+                  {p.time ? ` · ${p.time}` : ''}
+                </span>
               </div>
               <div className="queue-actions" onClick={e => e.stopPropagation()}>
                 <button className="qa-btn" title="Edit"   onClick={() => onEdit(p)}>✏</button>
@@ -207,16 +210,14 @@ function PostQueue({ posts, filter, onFilterChange, onEdit, onDelete }) {
    COMPOSE MODAL
 ══════════════════════════════════════════ */
 
-const EMPTY_FORM = { text:'', type:'article', date:'2026-05-28', time:'09:00', status:'scheduled' };
-
-function ComposeModal({ isOpen, initial, onClose, onSave }) {
+function ComposeModal({ isOpen, initial, onClose, onSave, onGenerate, isGenerating, isSaving }) {
   const [form, setForm]           = useState(EMPTY_FORM);
   const [charCount, setCharCount] = useState(0);
 
   React.useEffect(() => {
     if (isOpen) {
       const next = initial
-        ? { text: initial.text||'', type: initial.type||'article', date: initial.date||'2026-05-28', time: initial.time||'09:00', status: initial.status||'scheduled' }
+        ? { text: initial.text || '', date: initial.date || '', time: initial.time || '', status: initial.status || '' }
         : EMPTY_FORM;
       setForm(next);
       setCharCount((next.text||'').length);
@@ -230,21 +231,13 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
     setCharCount(e.target.value.length);
   };
 
-  const generateAI = () => {
-    const idea = AI_IDEAS[Math.floor(Math.random() * AI_IDEAS.length)];
-    setForm(prev => ({ ...prev, text: idea }));
-    setCharCount(idea.length);
+  const generateAI = async () => {
+    const idea = await onGenerate();
+    if (idea) {
+      setForm(prev => ({ ...prev, text: idea }));
+      setCharCount(idea.length);
+    }
   };
-
-  const countClass = charCount > 2500 ? ' char-count--warn' : charCount > 50 ? ' char-count--good' : '';
-
-  const TYPES = [
-    { key:'article', label:'📄 Article' },
-    { key:'short',   label:'✍️ Short post' },
-    { key:'image',   label:'🖼️ Image' },
-    { key:'poll',    label:'📊 Poll' },
-    { key:'video',   label:'🎬 Video' },
-  ];
 
   return (
     <div
@@ -259,27 +252,11 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
 
         <div className="modal__body">
           {/* AI generate */}
-          <div className="ai-bar" onClick={generateAI}>
+          <button type="button" className="ai-bar" onClick={generateAI} disabled={isGenerating}>
             <span className="ai-bar__icon">✨</span>
-            <span className="ai-bar__text">Generate post idea with AI</span>
+            <span className="ai-bar__text">{isGenerating ? 'Generating...' : 'Generate post idea with AI'}</span>
             {ArrowRightIcon}
-          </div>
-
-          {/* Post type */}
-          <div>
-            <label className="form-label">Post type</label>
-            <div className="type-selector">
-              {TYPES.map(({ key, label }) => (
-                <button
-                  key={key}
-                  className={`type-opt${form.type === key ? ' type-opt--selected' : ''}`}
-                  onClick={() => setForm(prev => ({ ...prev, type: key }))}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          </button>
 
           {/* Content */}
           <div>
@@ -287,14 +264,12 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
             <textarea
               className="form-input"
               rows={5}
-              maxLength={3000}
               placeholder="Write your post here... or hit ✨ above to generate one."
               value={form.text}
               onChange={handleTextChange}
             />
             <div className="char-row">
-              <span className={`char-count${countClass}`}>{charCount} / 3000</span>
-              <span style={{ fontSize:'.72rem', color:'var(--muted)' }}>LinkedIn max: 3,000</span>
+              <span className="char-count">{charCount}</span>
             </div>
           </div>
 
@@ -314,6 +289,10 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
           <div>
             <label className="form-label">Status</label>
             <select className="form-input" value={form.status} onChange={set('status')}>
+              <option value="" disabled>Select status</option>
+              {initial?.status && !['scheduled', 'draft'].includes(initial.status) && (
+                <option value={initial.status}>{initial.status}</option>
+              )}
               <option value="scheduled">Scheduled</option>
               <option value="draft">Save as draft</option>
             </select>
@@ -322,8 +301,8 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
 
         <div className="modal__footer">
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-grad" onClick={() => onSave(form)}>
-            {form.status === 'draft' ? 'Save draft' : 'Schedule post'}
+          <button className="btn-grad" onClick={() => onSave(form)} disabled={isSaving}>
+            {isSaving ? 'Saving...' : form.status === 'draft' ? 'Save draft' : 'Schedule post'}
           </button>
         </div>
       </div>
@@ -338,41 +317,140 @@ function ComposeModal({ isOpen, initial, onClose, onSave }) {
 export default function ContentScheduler() {
   const { toasts, showToast } = useToasts();
 
-  const [posts, setPosts]         = useState(INITIAL_POSTS);
-  const [year,  setYear]          = useState(2026);
-  const [month, setMonth]         = useState(4); // May (0-indexed)
-  const [view,  setView]          = useState('month');
+  const [posts, setPosts]         = useState([]);
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState('');
+  const [calendarDate, setCalendarDate] = useState(() => new Date());
+  const [view,  setView          ] = useState('month');
   const [filter, setFilter]       = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editPost, setEditPost]   = useState(null);
 
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+
+  const loadPosts = useCallback(async () => {
+    const page = await userDataService.listPosts({ limit: 100, offset: 0 });
+    setPosts(page.items.map(formatPost));
+    setTotalPosts(page.total);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    userDataService.listPosts({ limit: 100, offset: 0 })
+      .then(page => {
+        if (!active) return;
+        setPosts(page.items.map(formatPost));
+        setTotalPosts(page.total);
+      })
+      .catch(loadError => {
+        if (active) setError(loadError?.message || 'Unable to load posts.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const changeMonth = delta => {
-    setMonth(prev => {
-      let m = prev + delta;
-      if (m > 11) { setYear(y => y + 1); return 0; }
-      if (m < 0)  { setYear(y => y - 1); return 11; }
-      return m;
-    });
+    setCalendarDate(current => new Date(current.getFullYear(), current.getMonth() + delta, 1));
   };
 
   const openCompose = (post = null) => { setEditPost(post); setModalOpen(true); };
   const closeModal  = () => { setModalOpen(false); setEditPost(null); };
 
-  const savePost = form => {
-    if (!form.text.trim()) { showToast('Please add some content first'); return; }
-    if (editPost?.id) {
-      setPosts(prev => prev.map(p => p.id === editPost.id ? { ...p, ...form } : p));
-      showToast('Post updated successfully');
-    } else {
-      setPosts(prev => [...prev, { ...form, id: Date.now() }]);
-      showToast(form.status === 'draft' ? 'Draft saved' : 'Post scheduled successfully');
+  const savePost = async form => {
+    if (!form.text.trim()) {
+      setError('Please add content before saving.');
+      return;
     }
-    closeModal();
+
+    if (!form.status) {
+      setError('Choose a status before saving.');
+      return;
+    }
+
+    if (form.status === 'scheduled' && (!form.date || !form.time)) {
+      setError('Choose a date and time for a scheduled post.');
+      return;
+    }
+
+    const payload = {
+      title: form.text.trim().split(/\r?\n/)[0],
+      body: form.text.trim(),
+      status: form.status,
+      scheduled_at: form.status === 'draft'
+        ? null
+        : new Date(`${form.date}T${form.time}`).toISOString(),
+    };
+
+    setIsSaving(true);
+    setError('');
+    try {
+      if (editPost?.id != null) {
+        await userDataService.updatePost(editPost.id, payload);
+      } else {
+        await userDataService.createPost(payload);
+      }
+      showToast(form.status === 'draft' ? 'Draft saved' : 'Post saved');
+      closeModal();
+      try {
+        await loadPosts();
+      } catch (loadError) {
+        setError(`Post saved, but the list could not be refreshed: ${loadError?.message || 'Unknown error'}`);
+      }
+    } catch (saveError) {
+      setError(saveError?.message || 'Unable to save post.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const deletePost = id => {
-    setPosts(prev => prev.filter(p => p.id !== id));
-    showToast('Post deleted');
+  const deletePost = async id => {
+    if (id == null) return;
+    setError('');
+    try {
+      await userDataService.deletePost(id);
+      showToast('Post deleted');
+      try {
+        await loadPosts();
+      } catch (loadError) {
+        setError(`Post deleted, but the list could not be refreshed: ${loadError?.message || 'Unknown error'}`);
+      }
+    } catch (deleteError) {
+      setError(deleteError?.message || 'Unable to delete post.');
+    }
+  };
+
+  const generateAI = async () => {
+    setIsGenerating(true);
+    setError('');
+    try {
+      const idempotencyKey = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `ai_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+      const response = await chatService.createChat({
+        userMessage: 'Generate a LinkedIn post draft.',
+        idempotencyKey,
+      });
+      const generatedText = response.assistant_response || response.response || response.ai_message;
+      if (!generatedText) {
+        throw new Error('The backend did not return generated post content.');
+      }
+      return generatedText;
+    } catch (generationError) {
+      setError(generationError?.message || 'Unable to generate post content.');
+      return '';
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const scheduled = posts.filter(p => p.status === 'scheduled').length;
@@ -406,47 +484,53 @@ export default function ContentScheduler() {
             </div>
           </div>
 
+          {error && <div className="scheduler-error" role="alert">{error}</div>}
+
           {/* Stats */}
           <div className="stats-row">
             <div className="stat-mini">
               <div className="stat-mini__label">Scheduled</div>
               <div className="stat-mini__val" style={{ color:'var(--violet)' }}>{scheduled}</div>
-              <div className="stat-mini__sub">posts this month</div>
+              <div className="stat-mini__sub">in loaded backend posts</div>
             </div>
             <div className="stat-mini">
               <div className="stat-mini__label">Drafts</div>
               <div className="stat-mini__val" style={{ color:'var(--amber)' }}>{drafts}</div>
-              <div className="stat-mini__sub">waiting to finish</div>
+              <div className="stat-mini__sub">in loaded backend posts</div>
             </div>
             <div className="stat-mini">
               <div className="stat-mini__label">Published</div>
               <div className="stat-mini__val" style={{ color:'var(--green)' }}>{published}</div>
-              <div className="stat-mini__sub">this month</div>
-            </div>
-            <div className="stat-mini">
-              <div className="stat-mini__label">Best time</div>
-              <div className="stat-mini__val" style={{ color:'var(--cyan)' }}>9am</div>
-              <div className="stat-mini__sub">Tue &amp; Thu for reach</div>
+              <div className="stat-mini__sub">in loaded backend posts</div>
             </div>
           </div>
 
           {/* Calendar + queue */}
           <div className="content-grid">
-            <Calendar
-              year={year}
-              month={month}
-              posts={posts}
-              onDayClick={date => openCompose({ date })}
-              onPostClick={post => openCompose(post)}
-              onMonthChange={changeMonth}
-            />
-            <PostQueue
-              posts={posts}
-              filter={filter}
-              onFilterChange={setFilter}
-              onEdit={openCompose}
-              onDelete={deletePost}
-            />
+            {isLoading
+              ? <p>Loading posts...</p>
+              : (
+                <>
+                  {totalPosts > posts.length && (
+                    <p>Showing {posts.length} of {totalPosts} posts returned by backend.</p>
+                  )}
+                  <Calendar
+                    year={year}
+                    month={month}
+                    posts={posts}
+                    onDayClick={date => openCompose({ date })}
+                    onPostClick={post => openCompose(post)}
+                    onMonthChange={changeMonth}
+                  />
+                  <PostQueue
+                    posts={posts}
+                    filter={filter}
+                    onFilterChange={setFilter}
+                    onEdit={openCompose}
+                    onDelete={deletePost}
+                  />
+                </>
+              )}
           </div>
         </main>
       </InternalAppShell>
@@ -456,6 +540,9 @@ export default function ContentScheduler() {
         initial={editPost}
         onClose={closeModal}
         onSave={savePost}
+        onGenerate={generateAI}
+        isGenerating={isGenerating}
+        isSaving={isSaving}
       />
     </>
   );

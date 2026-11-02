@@ -8,16 +8,14 @@ const FEATURE_ALIASES = {
 };
 
 const asNumber = (value) => {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
 const normalizeTier = (value) => {
-  if (!value || typeof value !== 'string') return 'free';
+  if (typeof value !== 'string' || !value.trim()) return null;
   const lowered = value.toLowerCase();
-  if (['free', 'pro', 'enterprise'].includes(lowered)) {
-    return lowered;
-  }
   return lowered;
 };
 
@@ -55,7 +53,7 @@ const buildFeatureMap = (entitlements) => {
 };
 
 const readFeatureValue = (featureMap, featureKey) => {
-  if (!featureKey) return true;
+  if (!featureKey) return false;
   if (Object.prototype.hasOwnProperty.call(featureMap, featureKey)) {
     return Boolean(featureMap[featureKey]);
   }
@@ -67,7 +65,7 @@ const readFeatureValue = (featureMap, featureKey) => {
     }
   }
 
-  return true;
+  return false;
 };
 
 export function useSubscriptionData() {
@@ -106,7 +104,7 @@ export function useSubscriptionData() {
   const featureMap = useMemo(() => buildFeatureMap(entitlements), [entitlements]);
 
   const tier = useMemo(() => {
-    return normalizeTier(subscription?.tier || entitlements?.tier || usage?.tier || 'free');
+    return normalizeTier(subscription?.tier || entitlements?.tier || usage?.tier);
   }, [entitlements?.tier, subscription?.tier, usage?.tier]);
 
   const creditsBalance = useMemo(() => {
@@ -154,6 +152,7 @@ export function useSubscriptionData() {
     subscription,
     usage,
     entitlements,
+    featureAccess: Object.entries(featureMap),
     tier,
     creditsBalance,
     usageSummary,

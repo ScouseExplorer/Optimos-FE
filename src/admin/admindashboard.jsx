@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import './admindashboard.css';
 
 const toNumber = value => {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -13,6 +14,8 @@ const formatMaybeNumber = value => {
   const parsed = toNumber(value);
   return parsed === null ? 'N/A' : parsed.toLocaleString();
 };
+
+const firstProvided = (...values) => values.find(value => value !== null && value !== undefined);
 
 function NotAuthorizedBlock() {
   return (
@@ -121,19 +124,19 @@ export default function AdminDashboard() {
     return [
       {
         label: 'Total users',
-        value: formatMaybeNumber(stats?.total_users || stats?.users_total || stats?.users_count),
+        value: formatMaybeNumber(firstProvided(stats?.total_users, stats?.users_total, stats?.users_count)),
       },
       {
         label: 'Total chats',
-        value: formatMaybeNumber(chatStats?.total_chats || chatStats?.chats_total),
+        value: formatMaybeNumber(firstProvided(chatStats?.total_chats, chatStats?.chats_total)),
       },
       {
         label: 'Avg chats/day',
-        value: formatMaybeNumber(chatStats?.avg_chats_per_day || chatStats?.average_chats_per_day),
+        value: formatMaybeNumber(firstProvided(chatStats?.avg_chats_per_day, chatStats?.average_chats_per_day)),
       },
       {
         label: 'Credits adjusted',
-        value: formatMaybeNumber(stats?.credits_adjusted || stats?.total_credits_adjusted),
+        value: formatMaybeNumber(firstProvided(stats?.credits_adjusted, stats?.total_credits_adjusted)),
       },
     ];
   }, [chatStats?.avg_chats_per_day, chatStats?.average_chats_per_day, chatStats?.chats_total, chatStats?.total_chats, stats?.credits_adjusted, stats?.total_credits_adjusted, stats?.total_users, stats?.users_count, stats?.users_total]);
@@ -149,7 +152,7 @@ export default function AdminDashboard() {
           <p className="admin-page__kicker">Admin console</p>
           <h1>Platform control center</h1>
           <p>
-            Signed in as {user?.email || user?.username || 'admin user'}. Manage system stats, users, and credit adjustments.
+            Signed in as {user?.email || user?.username || 'Not provided by backend'}. Manage system stats, users, and credit adjustments.
           </p>
         </div>
         <div className="admin-page__header-actions">

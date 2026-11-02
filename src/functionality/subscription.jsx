@@ -3,12 +3,6 @@ import InternalAppShell from '../layout/InternalAppShell.jsx';
 import { useSubscriptionData } from '../subscription/useSubscriptionData';
 import './subscription.css';
 
-const UPGRADE_TIERS = [
-  { key: 'free', label: 'Free', description: 'Starter capabilities for getting started.' },
-  { key: 'pro', label: 'Pro', description: 'Unlock premium growth and AI workflows.' },
-  { key: 'enterprise', label: 'Enterprise', description: 'Highest limits and enterprise capabilities.' },
-];
-
 function formatMaybeNumber(value) {
   return Number.isFinite(value) ? value.toLocaleString() : 'N/A';
 }
@@ -16,14 +10,13 @@ function formatMaybeNumber(value) {
 export default function SubscriptionPage() {
   const {
     tier,
+    subscription,
     creditsBalance,
     usageSummary,
+    featureAccess,
     isLoading,
     error,
     refresh,
-    upgradeTier,
-    isUpgradingTier,
-    canUseFeature,
   } = useSubscriptionData();
 
   return (
@@ -47,7 +40,9 @@ export default function SubscriptionPage() {
         <section className="subscription-summary" aria-label="Plan summary">
           <article>
             <h2>Current tier</h2>
-            <p className="summary-value summary-value--tier">{tier}</p>
+            <p className="summary-value summary-value--tier">
+              {isLoading ? 'Loading...' : tier || 'Not provided'}
+            </p>
           </article>
 
           <article>
@@ -65,46 +60,28 @@ export default function SubscriptionPage() {
           </article>
         </section>
 
-        <section className="subscription-plans" aria-label="Upgrade plans">
-          {UPGRADE_TIERS.map((plan) => {
-            const isCurrent = tier === plan.key;
-            const isUpgrading = isUpgradingTier === plan.key;
-
-            return (
-              <article key={plan.key} className={`plan-card${isCurrent ? ' plan-card--current' : ''}`}>
-                <div className="plan-card__header">
-                  <h3>{plan.label}</h3>
-                  {isCurrent && <span>Current</span>}
-                </div>
-                <p>{plan.description}</p>
-
-                <button
-                  type="button"
-                  disabled={isLoading || isCurrent || Boolean(isUpgradingTier)}
-                  onClick={() => upgradeTier(plan.key)}
-                >
-                  {isUpgrading ? 'Upgrading...' : isCurrent ? 'Active plan' : `Upgrade to ${plan.label}`}
-                </button>
-              </article>
-            );
-          })}
+        <section className="subscription-plans" aria-label="Subscription status">
+          <h2>Subscription status</h2>
+          <p>{isLoading ? 'Loading...' : subscription?.status || 'Not provided by backend'}</p>
+          <p>
+            {subscription?.renews_at
+              ? `Renews ${new Date(subscription.renews_at).toLocaleDateString()}`
+              : 'Renewal date not provided by backend'}
+          </p>
         </section>
 
         <section className="subscription-entitlements" aria-label="Feature access">
           <h2>Feature access from entitlements</h2>
           <div className="entitlements-grid">
-            <article>
-              <h3>AI chat</h3>
-              <p>{canUseFeature('ai_chat') ? 'Enabled' : 'Locked'}</p>
-            </article>
-            <article>
-              <h3>Content scheduler</h3>
-              <p>{canUseFeature('content_scheduler') ? 'Enabled' : 'Locked'}</p>
-            </article>
-            <article>
-              <h3>Advanced analytics</h3>
-              <p>{canUseFeature('advanced_analytics') ? 'Enabled' : 'Locked'}</p>
-            </article>
+            {featureAccess.map(([feature, enabled]) => (
+              <article key={feature}>
+                <h3>{feature}</h3>
+                <p>{enabled ? 'Enabled' : 'Locked'}</p>
+              </article>
+            ))}
+            {!isLoading && featureAccess.length === 0 && (
+              <p>No feature entitlements returned by backend.</p>
+            )}
           </div>
         </section>
       </main>

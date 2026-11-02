@@ -147,7 +147,7 @@ body::after {
 
 /* â”€â”€â”€ STAT CARDS â”€â”€â”€ */
 .stat-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   gap: 1rem; margin-bottom: 2rem;
 }
 
@@ -251,7 +251,7 @@ body::after {
 .legend-val { font-weight: 500; color: #17325c; }
 
 /* â”€â”€â”€ BOTTOM ROW â”€â”€â”€ */
-.bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.bottom-row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 
 .panel {
   background: var(--card); border: 1px solid var(--border);

@@ -127,7 +127,7 @@ body::after {
 .btn-ghost:hover { border-color: rgba(255,255,255,.25); color: #17325c; }
 
 /* â”€â”€â”€ STATS ROW â”€â”€â”€ */
-.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:.85rem; margin-bottom:1.5rem; }
+.stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:.85rem; margin-bottom:1.5rem; }
 .stat-mini { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1rem 1.1rem; }
 .stat-mini__label { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:.4rem; }
 .stat-mini__val { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:.02em; line-height:1; }
@@ -328,10 +328,13 @@ select.form-input option { background:#0e0e1f; }
   padding:.75rem 1rem;
   border:1px solid rgba(0,245,212,.25); border-radius:10px;
   background:rgba(0,245,212,.04); cursor:pointer; transition:background .2s;
+  color:inherit; font:inherit; text-align:left; width:100%;
 }
 .ai-bar:hover { background:rgba(0,245,212,.08); }
+.ai-bar:disabled { cursor:wait; opacity:.65; }
 .ai-bar__text { font-size:.82rem; color:var(--cyan); flex:1; }
 .ai-bar__icon { font-size:1rem; }
+.scheduler-error { color:var(--pink); margin-bottom:1rem; }
 
 /* â”€â”€â”€ TOAST â”€â”€â”€ */
 .toast-container { position:fixed; bottom:1.5rem; right:1.5rem; z-index:9999; display:flex; flex-direction:column; gap:.6rem; pointer-events:none; }

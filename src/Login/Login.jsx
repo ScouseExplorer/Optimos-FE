@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import './Login.css';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, getErrorMessage } = useAuth();
   const [formData, setFormData] = useState({
     username: '',
@@ -39,7 +40,7 @@ export default function Login() {
         username: formData.username.trim(),
         password: formData.password,
       });
-      navigate('/dashboard');
+      navigate(location.state?.from || '/dashboard', { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {

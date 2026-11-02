@@ -2,6 +2,12 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Backend-owned data
+
+User-specific content, subscription details, entitlements, usage, credits, settings, and admin metrics must come from the configured API. Do not seed realistic-looking account records, analytics, billing history, or preference values in the frontend. If the API does not expose a value or catalog, show that it is unavailable instead of inventing an endpoint or a default.
+
+The current API contract does not expose a public pricing catalog or integration-management endpoints. Those details are therefore not presented as if they were live backend data.
+
 ## Available Scripts
 
 In the project directory, you can run:

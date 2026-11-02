@@ -154,22 +154,6 @@ function Home() {
           </button>
         </div>
  
-        <div className="hero__stats">
-          <div className="stat">
-            <div className="stat__num stat__num--cyan">12K+</div>
-            <div className="stat__label">Professionals</div>
-          </div>
-          <div className="stat__divider" />
-          <div className="stat">
-            <div className="stat__num stat__num--grad">340%</div>
-            <div className="stat__label">Avg reach growth</div>
-          </div>
-          <div className="stat__divider" />
-          <div className="stat">
-            <div className="stat__num stat__num--amber">4.9★</div>
-            <div className="stat__label">User rating</div>
-          </div>
-        </div>
       </section>
  
       <Marquee />
@@ -201,35 +185,6 @@ function Home() {
         <div className="section-inner">
           <div className="why-split">
  
-            {/* floating dashboard cards */}
-            <div className="why-visual">
-              <div className="float-card float-card--a">
-                <div className="mini-tag">Avg. engagement lift</div>
-                <div className="big-num big-num--cyan">+340%</div>
-                <div className="bar-list">
-                  {[
-                    ['Post impressions', '88%', 'violet'],
-                    ['Profile views',    '72%', 'cyan'],
-                    ['Connection rate',  '60%', 'amber'],
-                  ].map(([label, w, c]) => (
-                    <div key={label}>
-                      <div className="bar-name">{label}</div>
-                      <div className="bar-track">
-                        <div className={`bar-fill bar-fill--${c}`} style={{ width: w }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
- 
-              <div className="float-card float-card--b">
-                <div className="mini-tag">Users onboarded</div>
-                <div className="big-num">12,450</div>
-                <div className="trend">↑ 38% this quarter</div>
-              </div>
-            </div>
- 
-            {/* copy */}
             <div>
               <div className="section__tag">Why Optimos</div>
               <h2 className="section__title">BUILT FOR<br />REAL GROWTH</h2>
@@ -240,9 +195,9 @@ function Home() {
  
               <div className="why-checks">
                 {[
-                  { box: 'cyan',   title: 'Competitive pricing',         desc: 'Agency-level strategy without the agency price tag — plans that scale with you.' },
-                  { box: 'violet', title: 'Overnight brand impact',       desc: 'Measurable improvements in your first week — profile views, post reach, inbound messages.' },
-                  { box: 'pink',   title: 'Expanded reach, on autopilot', desc: "AI-powered scheduling and targeting means you grow even when you're not actively posting." },
+                  { box: 'cyan',   title: 'Backend-connected account data', desc: 'Account and settings screens display values returned by your authenticated API.' },
+                  { box: 'violet', title: 'Usage and entitlements', desc: 'Subscription, credits, and usage views read their values from backend responses.' },
+                  { box: 'pink',   title: 'Content workflows', desc: 'Create AI drafts and manage posts through the configured backend services.' },
                 ].map(({ box, title, desc }) => (
                   <div key={title} className="why-item">
                     <div className={`check-box check-box--${box}`}>✓</div>
@@ -267,26 +222,23 @@ function Home() {
             <span>PRESENCE TODAY</span>
           </h2>
           <p>
-            Join thousands of professionals who've already transformed
-            their LinkedIn with Optimos.
+            Build your LinkedIn presence with Optimos.
           </p>
           <div className="cta-btns">
             <button className="btn-grad btn-lg" onClick={() => navigate('/aichat')}>
               Get started free
             </button>
-            <a href="mailto:contact@optimos.com" className="btn-outline btn-lg"
-               style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
+            <button className="btn-outline btn-lg" onClick={() => navigate('/contact')}>
               Contact us
-            </a>
+            </button>
           </div>
-          <p className="fine">No credit card required · Cancel anytime</p>
         </div>
       </section>
  
       {/* FOOTER */}
       <footer className="footer">
         <span className="footer__logo">lynxstrat</span>
-        <p>© 2026 Optimos. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} Optimos. All rights reserved.</p>
         <nav className="footer__links">
           {['Privacy', 'Terms', 'Blog', 'About'].map(l => (
             <button key={l} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textDecoration: 'none', fontSize: 'inherit' }}>{l}</button>
@@ -307,15 +259,8 @@ function Contact() {
       <div className="card" style={{ maxWidth: 480, width: '100%', textAlign: 'center', padding: '3rem' }}>
         <h2 className="section__title" style={{ fontSize: '3rem' }}>GET IN TOUCH</h2>
         <p style={{ color: 'var(--muted)', marginBottom: '2rem', lineHeight: 1.65 }}>
-          We'd love to hear from you. Reach out and we'll respond within 24 hours.
+          Contact information is not provided by the configured backend.
         </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '.75rem' }}>
-          <a href="mailto:contact@optimos.com"
-             style={{ color: 'var(--cyan)', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
-            contact@optimos.com
-          </a>
-          <span style={{ color: 'var(--muted)' }}>+1 (123) 456-7890</span>
-        </div>
       </div>
     </div>
   );

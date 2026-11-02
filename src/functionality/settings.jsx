@@ -3,6 +3,8 @@ import "./settings.css";
 import InternalAppShell from "../layout/InternalAppShell.jsx";
 import { userService } from "../api/userService";
 import { healthService } from "../api/healthService";
+import { useCreditsData } from "../credits/useCreditsData";
+import { useSubscriptionData } from "../subscription/useSubscriptionData";
 
 // ── Icons (inline SVG to keep zero-dependency) ──────────────────────────────
 const Icon = ({ name }) => {
@@ -127,9 +129,10 @@ const Icon = ({ name }) => {
 const Toggle = ({ checked, onChange, accent = "cyan" }) => (
   <button
     className={`toggle toggle--${accent} ${checked ? "toggle--on" : ""}`}
-    onClick={() => onChange(!checked)}
+    onClick={() => typeof checked === "boolean" && onChange(!checked)}
+    disabled={typeof checked !== "boolean"}
     role="switch"
-    aria-checked={checked}
+    aria-checked={typeof checked === "boolean" ? checked : "mixed"}
   >
     <span className="toggle__thumb" />
   </button>
@@ -177,71 +180,38 @@ const NotifRow = ({ label, hint, email, push, onEmailChange, onPushChange }) => 
   </div>
 );
 
-// ── Plan badge ───────────────────────────────────────────────────────────────
-const PlanBadge = ({ plan }) => (
-  <span className={`plan-badge plan-badge--${plan.toLowerCase()}`}>{plan}</span>
-);
-
-// ── Integration card ─────────────────────────────────────────────────────────
-const IntegrationCard = ({ icon, name, description, connected, onToggle }) => (
-  <div className={`integration-card ${connected ? "integration-card--connected" : ""}`}>
-    <span className="integration-card__icon">
-      <Icon name={icon} />
-    </span>
-    <div className="integration-card__info">
-      <span className="integration-card__name">{name}</span>
-      <span className="integration-card__desc">{description}</span>
-    </div>
-    <button
-      className={`integration-btn ${connected ? "integration-btn--disconnect" : "integration-btn--connect"}`}
-      onClick={onToggle}
-    >
-      {connected ? "Disconnect" : "Connect"}
-    </button>
-  </div>
-);
-
 // ════════════════════════════════════════════════════════════════════════════
 // Main Settings page
 // ════════════════════════════════════════════════════════════════════════════
 export default function Settings() {
   // ── Account state ──
   const [account, setAccount] = useState({
-    fullName: "Alex Morgan",
-    username: "alexmorgan",
-    email: "alex@lynxstrat.io",
-    bio: "LinkedIn growth strategist & founder. Building Optimos.",
-    timezone: "Europe/London",
+    fullName: "",
+    username: "",
+    email: "",
+    bio: "",
+    timezone: "",
   });
 
   // ── Security state ──
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
-  const [mfaEnabled, setMfaEnabled] = useState(true);
-  const [sessionAlerts, setSessionAlerts] = useState(true);
+  const [mfaEnabled, setMfaEnabled] = useState(null);
+  const [sessionAlerts, setSessionAlerts] = useState(null);
 
   // ── Notification state ──
   const [notifs, setNotifs] = useState({
-    newFollower:    { email: true,  push: true  },
-    connectionReq:  { email: true,  push: true  },
-    postEngagement: { email: false, push: true  },
-    aiInsights:     { email: true,  push: false },
-    weeklyReport:   { email: true,  push: false },
-    billing:        { email: true,  push: false },
-    security:       { email: true,  push: true  },
+    newFollower:    { email: null, push: null },
+    connectionReq:  { email: null, push: null },
+    postEngagement: { email: null, push: null },
+    aiInsights:     { email: null, push: null },
+    weeklyReport:   { email: null, push: null },
+    billing:        { email: null, push: null },
+    security:       { email: null, push: null },
   });
 
   const setNotif = (key, channel, val) =>
     setNotifs((prev) => ({ ...prev, [key]: { ...prev[key], [channel]: val } }));
-
-  // ── Integrations state ──
-  const [integrations, setIntegrations] = useState({
-    linkedin: true,
-    zapier: false,
-    slack: false,
-  });
-  const toggleIntegration = (key) =>
-    setIntegrations((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // ── Danger state ──
   const [deleteInput, setDeleteInput] = useState("");
@@ -261,9 +231,22 @@ export default function Settings() {
     checks: [],
     checkedAt: "",
   });
+  const {
+    subscription,
+    tier,
+    featureAccess,
+    isLoading: isSubscriptionLoading,
+    error: subscriptionError,
+  } = useSubscriptionData();
+  const {
+    creditsBalance,
+    isLoading: isCreditsLoading,
+    error: creditsError,
+  } = useCreditsData();
 
   const initials = useMemo(() => {
-    const source = account.fullName || account.username || "AM";
+    const source = account.fullName || account.username;
+    if (!source) return "?";
     const parts = source.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
@@ -288,51 +271,45 @@ export default function Settings() {
 
         setAccount(prev => ({
           ...prev,
-          fullName: profile?.full_name || me?.full_name || me?.name || prev.fullName,
-          username: profile?.username || me?.username || prev.username,
-          email: profile?.email || me?.email || prev.email,
-          bio: profile?.bio || prev.bio,
-          timezone: profile?.timezone || prev.timezone,
+          fullName: profile?.full_name ?? me?.full_name ?? me?.name ?? "",
+          username: profile?.username ?? me?.username ?? "",
+          email: profile?.email ?? me?.email ?? "",
+          bio: profile?.bio ?? "",
+          timezone: profile?.timezone ?? "",
         }));
 
-        if (notifications) {
-          setNotifs(prev => ({
-            ...prev,
-            newFollower: {
-              email: notifications?.new_follower_email ?? prev.newFollower.email,
-              push: notifications?.new_follower_push ?? prev.newFollower.push,
-            },
-            connectionReq: {
-              email: notifications?.connection_request_email ?? prev.connectionReq.email,
-              push: notifications?.connection_request_push ?? prev.connectionReq.push,
-            },
-            postEngagement: {
-              email: notifications?.post_engagement_email ?? prev.postEngagement.email,
-              push: notifications?.post_engagement_push ?? prev.postEngagement.push,
-            },
-            aiInsights: {
-              email: notifications?.ai_insights_email ?? prev.aiInsights.email,
-              push: notifications?.ai_insights_push ?? prev.aiInsights.push,
-            },
-            weeklyReport: {
-              email: notifications?.weekly_report_email ?? prev.weeklyReport.email,
-              push: notifications?.weekly_report_push ?? prev.weeklyReport.push,
-            },
-            billing: {
-              email: notifications?.billing_email ?? prev.billing.email,
-              push: notifications?.billing_push ?? prev.billing.push,
-            },
-            security: {
-              email: notifications?.security_email ?? prev.security.email,
-              push: notifications?.security_push ?? prev.security.push,
-            },
-          }));
-        }
-
-        if (security) {
-          setMfaEnabled(security?.mfa_enabled ?? true);
-          setSessionAlerts(security?.session_alerts ?? true);
-        }
+        setNotifs({
+          newFollower: {
+            email: notifications?.new_follower_email ?? null,
+            push: notifications?.new_follower_push ?? null,
+          },
+          connectionReq: {
+            email: notifications?.connection_request_email ?? null,
+            push: notifications?.connection_request_push ?? null,
+          },
+          postEngagement: {
+            email: notifications?.post_engagement_email ?? null,
+            push: notifications?.post_engagement_push ?? null,
+          },
+          aiInsights: {
+            email: notifications?.ai_insights_email ?? null,
+            push: notifications?.ai_insights_push ?? null,
+          },
+          weeklyReport: {
+            email: notifications?.weekly_report_email ?? null,
+            push: notifications?.weekly_report_push ?? null,
+          },
+          billing: {
+            email: notifications?.billing_email ?? null,
+            push: notifications?.billing_push ?? null,
+          },
+          security: {
+            email: notifications?.security_email ?? null,
+            push: notifications?.security_push ?? null,
+          },
+        });
+        setMfaEnabled(security?.mfa_enabled ?? null);
+        setSessionAlerts(security?.session_alerts ?? null);
       } catch (error) {
         if (!active) return;
         setLoadError(error?.message || "Failed to load your settings.");
@@ -416,7 +393,7 @@ export default function Settings() {
   const saveNotifications = async () => {
     setSectionStatus("notifications", { loading: true, error: "", success: "" });
     try {
-      await userService.updateMyNotifications({
+      const payload = {
         new_follower_email: notifs.newFollower.email,
         new_follower_push: notifs.newFollower.push,
         connection_request_email: notifs.connectionReq.email,
@@ -431,7 +408,14 @@ export default function Settings() {
         billing_push: notifs.billing.push,
         security_email: notifs.security.email,
         security_push: notifs.security.push,
-      });
+      };
+      const knownPreferences = Object.fromEntries(
+        Object.entries(payload).filter(([, value]) => typeof value === "boolean")
+      );
+      if (Object.keys(knownPreferences).length === 0) {
+        throw new Error("The backend did not provide notification preferences to update.");
+      }
+      await userService.updateMyNotifications(knownPreferences);
       setSectionStatus("notifications", { loading: false, success: "Notification preferences saved." });
     } catch (error) {
       setSectionStatus("notifications", {
@@ -444,10 +428,17 @@ export default function Settings() {
   const saveSecurity = async () => {
     setSectionStatus("security", { loading: true, error: "", success: "" });
     try {
-      await userService.updateMySecurity({
+      const payload = {
         mfa_enabled: mfaEnabled,
         session_alerts: sessionAlerts,
-      });
+      };
+      const knownSettings = Object.fromEntries(
+        Object.entries(payload).filter(([, value]) => typeof value === "boolean")
+      );
+      if (Object.keys(knownSettings).length === 0) {
+        throw new Error("The backend did not provide security settings to update.");
+      }
+      await userService.updateMySecurity(knownSettings);
       setSectionStatus("security", { loading: false, success: "Security settings updated." });
     } catch (error) {
       setSectionStatus("security", {
@@ -533,17 +524,11 @@ export default function Settings() {
                   />
                 </Field>
                 <Field label="Timezone">
-                  <select
+                  <input
                     className="input"
                     value={account.timezone}
                     onChange={(e) => setAccount({ ...account, timezone: e.target.value })}
-                  >
-                    <option>Europe/London</option>
-                    <option>America/New_York</option>
-                    <option>America/Los_Angeles</option>
-                    <option>Asia/Singapore</option>
-                    <option>Australia/Sydney</option>
-                  </select>
+                  />
                 </Field>
               </div>
 
@@ -709,99 +694,45 @@ export default function Settings() {
                 <div className="plan-card__left">
                   <span className="plan-card__label">Current plan</span>
                   <div className="plan-card__name">
-                    <PlanBadge plan="Pro" />
-                    <span className="plan-card__price">£29<span>/mo</span></span>
+                    <span>{isSubscriptionLoading ? "Loading..." : tier || "Not provided"}</span>
                   </div>
-                  <span className="plan-card__renew">Renews 26 July 2026</span>
+                  <span className="plan-card__renew">
+                    {subscription?.renews_at
+                      ? `Renews ${new Date(subscription.renews_at).toLocaleDateString()}`
+                      : "Renewal date not provided"}
+                  </span>
                 </div>
                 <div className="plan-card__actions">
-                  <button className="btn btn--primary btn--amber">Upgrade to Scale</button>
-                  <button className="btn btn--ghost btn--sm">View all plans</button>
+                  <a className="btn btn--primary btn--amber" href="/subscription">View subscription</a>
+                  <a className="btn btn--ghost btn--sm" href="/credits">View credits</a>
                 </div>
               </div>
 
               <div className="plan-features">
-                {[
-                  "Unlimited AI content suggestions",
-                  "Advanced analytics dashboard",
-                  "Priority support",
-                  "Up to 3 LinkedIn accounts",
-                ].map((f) => (
-                  <div key={f} className="plan-feature">
-                    <span className="plan-feature__check"><Icon name="check" /></span>
-                    {f}
+                {featureAccess.map(([feature, enabled]) => (
+                  <div key={feature} className="plan-feature">
+                    <span className="plan-feature__check">{enabled ? "✓" : "—"}</span>
+                    {feature}
                   </div>
                 ))}
+                {!isSubscriptionLoading && featureAccess.length === 0 && (
+                  <p>No entitlements returned by backend.</p>
+                )}
               </div>
-
-              <div className="divider" />
-
-              <div className="subsection">
-                <h3 className="subsection__title">Payment method</h3>
-                <div className="payment-card">
-                  <span className="payment-card__icon">💳</span>
-                  <div className="payment-card__info">
-                    <span className="payment-card__label">Visa ending 4242</span>
-                    <span className="payment-card__meta">Expires 09/2028</span>
-                  </div>
-                  <button className="btn btn--ghost btn--sm">Replace</button>
-                </div>
-              </div>
-
-              <div className="divider" />
-
-              <div className="subsection">
-                <h3 className="subsection__title">Billing history</h3>
-                <table className="billing-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th><th>Description</th><th>Amount</th><th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { date: "26 Jun 2026", desc: "Pro plan — monthly", amount: "£29.00" },
-                      { date: "26 May 2026", desc: "Pro plan — monthly", amount: "£29.00" },
-                      { date: "26 Apr 2026", desc: "Pro plan — monthly", amount: "£29.00" },
-                    ].map((row) => (
-                      <tr key={row.date}>
-                        <td>{row.date}</td>
-                        <td>{row.desc}</td>
-                        <td className="billing-table__amount">{row.amount}</td>
-                        <td><button className="btn btn--text btn--sm">PDF</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {subscriptionError && <p role="alert">{subscriptionError}</p>}
+              <p>
+                Credits balance: {isCreditsLoading
+                  ? "Loading..."
+                  : Number.isFinite(creditsBalance) ? creditsBalance.toLocaleString() : "Not provided"}
+              </p>
+              {creditsError && <p role="alert">{creditsError}</p>}
             </Section>
 
             {/* ── INTEGRATIONS ────────────────────────────────────── */}
             <Section id="integrations" icon="link" label="Integrations" accent="cyan">
-              <p className="section-intro">Connect external tools to supercharge your Optimos workflow.</p>
-              <div className="integrations-list">
-                <IntegrationCard
-                  icon="linkedin"
-                  name="LinkedIn"
-                  description="Sync profile data, schedule posts, and track engagement in real time"
-                  connected={integrations.linkedin}
-                  onToggle={() => toggleIntegration("linkedin")}
-                />
-                <IntegrationCard
-                  icon="zapier"
-                  name="Zapier"
-                  description="Trigger Optimos actions from 6,000+ apps via automated workflows"
-                  connected={integrations.zapier}
-                  onToggle={() => toggleIntegration("zapier")}
-                />
-                <IntegrationCard
-                  icon="slack"
-                  name="Slack"
-                  description="Receive growth alerts and weekly digests directly in your workspace"
-                  connected={integrations.slack}
-                  onToggle={() => toggleIntegration("slack")}
-                />
-              </div>
+              <p className="section-intro">
+                Integration status and connection actions are not available from the configured backend API.
+              </p>
             </Section>
 
             {/* ── DIAGNOSTICS ────────────────────────────────────── */}
@@ -816,7 +747,9 @@ export default function Settings() {
                   <div className="diagnostics-overall__text">
                     <strong>{healthSummaryLabel}</strong>
                     <span>
-                      {healthState.healthyCount}/{healthState.total || healthService.endpoints.length} endpoints healthy
+                      {healthState.loading
+                        ? "Checking endpoints..."
+                        : `${healthState.healthyCount}/${healthState.total} endpoints healthy`}
                     </span>
                   </div>
                 </div>
