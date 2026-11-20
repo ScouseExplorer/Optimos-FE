@@ -9,6 +9,58 @@ function inferItemId(item) {
   return item?.id || item?.experience_id || item?.opinion_id || item?.post_id || null;
 }
 
+const pad = (n) => String(n).padStart(2, '0');
+
+function toLocalInput(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+const emptyForm = (fields) =>
+  Object.fromEntries(fields.map((f) => [f.name, f.defaultValue ?? '']));
+
+function itemToForm(item, fields) {
+  return Object.fromEntries(
+    fields.map((f) => {
+      const raw = item?.[f.name];
+      if (raw === null || raw === undefined) return [f.name, f.defaultValue ?? ''];
+      if (f.type === 'date') return [f.name, String(raw).slice(0, 10)];
+      if (f.type === 'datetime') return [f.name, toLocalInput(raw)];
+      return [f.name, String(raw)];
+    })
+  );
+}
+
+function formToPayload(values, fields) {
+  const payload = {};
+  fields.forEach((f) => {
+    const raw = typeof values[f.name] === 'string' ? values[f.name].trim() : values[f.name];
+    if (raw === '' || raw === undefined) {
+      payload[f.name] = f.required ? '' : null;
+    } else if (f.type === 'datetime') {
+      payload[f.name] = new Date(raw).toISOString();
+    } else if (f.type === 'date' && f.asDateTime) {
+      payload[f.name] = `${raw}T00:00:00Z`;
+    } else if (f.type === 'number') {
+      payload[f.name] = Number(raw);
+    } else {
+      payload[f.name] = raw;
+    }
+  });
+  return payload;
+}
+
+function formatValue(field, value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (field.type === 'date') return String(value).slice(0, 10);
+  if (field.type === 'datetime') {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  }
+  return String(value);
+}
+
 export default function ResourceManagerPage({
   title,
   activeNav,
@@ -18,8 +70,16 @@ export default function ResourceManagerPage({
   updateFn,
   deleteFn,
   payloadHint,
+  fields,
 }) {
-  const [payloadText, setPayloadText] = useState(payloadHint);
+  const useForm = Array.isArray(fields) && fields.length > 0;
+  const [formValues, setFormValues] = useState(() => (useForm ? emptyForm(fields) : {}));
+  const resetEditor = () => {
+    setEditingId(null);
+    if (useForm) setFormValues(emptyForm(fields));
+    else setPayloadText(payloadHint || '');
+  };
+  const [payloadText, setPayloadText] = useState(payloadHint || '');
   const [editingId, setEditingId] = useState(null);
   const [localMessage, setLocalMessage] = useState('');
 
@@ -54,24 +114,34 @@ export default function ResourceManagerPage({
   }, [payloadText]);
 
   const onSubmit = async () => {
-    if (!parsedPayload || parsedPayload.error || !parsedPayload.value) {
-      setLocalMessage('Payload must be valid JSON before saving.');
-      return;
+    let payload;
+    if (useForm) {
+      const missing = fields.find((f) => f.required && !String(formValues[f.name] ?? '').trim());
+      if (missing) {
+        setLocalMessage(`${missing.label} is required.`);
+        return;
+      }
+      payload = formToPayload(formValues, fields);
+    } else {
+      if (!parsedPayload || parsedPayload.error || !parsedPayload.value) {
+        setLocalMessage('Payload must be valid JSON before saving.');
+        return;
+      }
+      payload = parsedPayload.value;
     }
 
     setLocalMessage('');
 
     try {
       if (editingId) {
-        await updateItem(editingId, parsedPayload.value);
+        await updateItem(editingId, payload);
         setLocalMessage('Item updated successfully.');
       } else {
-        await createItem(parsedPayload.value);
+        await createItem(payload);
         setLocalMessage('Item created successfully.');
       }
 
-      setEditingId(null);
-      setPayloadText(payloadHint);
+      resetEditor();
     } catch (_error) {
       // Surface API errors from hook state.
     }
@@ -88,10 +158,7 @@ export default function ResourceManagerPage({
     try {
       await deleteItem(id);
       setLocalMessage('Item deleted.');
-      if (editingId === id) {
-        setEditingId(null);
-        setPayloadText(payloadHint);
-      }
+      if (editingId === id) resetEditor();
     } catch (_error) {
       // Surface API errors from hook state.
     }
@@ -105,8 +172,57 @@ export default function ResourceManagerPage({
     }
 
     setEditingId(id);
-    setPayloadText(prettyJson(item));
-    setLocalMessage('Loaded item into editor. Update JSON and save changes.');
+    if (useForm) {
+      setFormValues(itemToForm(item, fields));
+      setLocalMessage('Loaded record into the form. Update it and save changes.');
+    } else {
+      setPayloadText(prettyJson(item));
+      setLocalMessage('Loaded item into editor. Update JSON and save changes.');
+    }
+  };
+
+  const renderField = (field) => {
+    const common = {
+      id: `field-${field.name}`,
+      value: formValues[field.name] ?? '',
+      onChange: (event) =>
+        setFormValues((prev) => ({ ...prev, [field.name]: event.target.value })),
+    };
+
+    let control;
+    if (field.type === 'textarea') {
+      control = <textarea {...common} className="resource-input" rows={field.rows || 5} />;
+    } else if (field.type === 'select') {
+      control = (
+        <select {...common} className="resource-input">
+          {field.options.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      );
+    } else {
+      const inputType = field.type === 'datetime' ? 'datetime-local' : field.type || 'text';
+      control = (
+        <input
+          {...common}
+          type={inputType}
+          className="resource-input"
+          min={field.min}
+          max={field.max}
+          step={field.step}
+        />
+      );
+    }
+
+    return (
+      <div className="resource-field" key={field.name}>
+        <label htmlFor={common.id}>
+          {field.label}{field.required ? ' *' : ''}
+        </label>
+        {control}
+        {field.help && <small className="resource-muted">{field.help}</small>}
+      </div>
+    );
   };
 
   return (
@@ -131,34 +247,34 @@ export default function ResourceManagerPage({
           <div className="resource-editor__head">
             <h2>{editingId ? 'Update record' : 'Create record'}</h2>
             {editingId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setPayloadText(payloadHint);
-                }}
-              >
+              <button type="button" onClick={resetEditor}>
                 Cancel edit
               </button>
             )}
           </div>
 
-          <textarea
-            value={payloadText}
-            onChange={(event) => setPayloadText(event.target.value)}
-            className="resource-textarea"
-            rows={10}
-            spellCheck={false}
-          />
+          {useForm ? (
+            <div className="resource-form">{fields.map(renderField)}</div>
+          ) : (
+            <>
+              <textarea
+                value={payloadText}
+                onChange={(event) => setPayloadText(event.target.value)}
+                className="resource-textarea"
+                rows={10}
+                spellCheck={false}
+              />
 
-          {parsedPayload?.error && <p className="resource-json-error">Invalid JSON: {parsedPayload.error}</p>}
+              {parsedPayload?.error && <p className="resource-json-error">Invalid JSON: {parsedPayload.error}</p>}
+            </>
+          )}
 
           <div className="resource-editor__actions">
             <button
               type="button"
               className="resource-primary"
               onClick={onSubmit}
-              disabled={Boolean(parsedPayload?.error) || isSaving}
+              disabled={(!useForm && Boolean(parsedPayload?.error)) || isSaving}
             >
               {isSaving ? 'Saving...' : editingId ? 'Save update' : 'Create'}
             </button>
@@ -182,7 +298,18 @@ export default function ResourceManagerPage({
                 const id = inferItemId(item);
                 return (
                   <article className="resource-card" key={`${id || 'record'}_${index}`}>
-                    <pre>{prettyJson(item)}</pre>
+                    {useForm ? (
+                      <dl className="resource-fields">
+                        {fields.map((f) => (
+                          <div key={f.name}>
+                            <dt>{f.label}</dt>
+                            <dd>{formatValue(f, item[f.name])}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <pre>{prettyJson(item)}</pre>
+                    )}
                     <div className="resource-card__actions">
                       <button type="button" onClick={() => onEdit(item)} disabled={!id}>Edit</button>
                       <button
