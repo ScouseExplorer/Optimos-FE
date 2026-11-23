@@ -5,6 +5,7 @@ const FEATURE_ALIASES = {
   ai_chat: ['ai_chat', 'chat', 'ai_generation'],
   content_scheduler: ['content_scheduler', 'scheduler', 'content_scheduler_access'],
   advanced_analytics: ['advanced_analytics', 'analytics', 'analytics_dashboard'],
+  client_workspaces: ['client_workspaces', 'agency_workspaces', 'multi_workspace', 'multi_client_workspaces'],
 };
 
 const asNumber = (value) => {
@@ -68,7 +69,7 @@ const readFeatureValue = (featureMap, featureKey) => {
   return false;
 };
 
-export function useSubscriptionData() {
+export function useSubscriptionData(enabled = true) {
   const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
   const [entitlements, setEntitlements] = useState(null);
@@ -98,8 +99,12 @@ export function useSubscriptionData() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
     refresh();
-  }, [refresh]);
+  }, [enabled, refresh]);
 
   const featureMap = useMemo(() => buildFeatureMap(entitlements), [entitlements]);
 

@@ -90,6 +90,17 @@
   border-color: rgba(37, 99, 235, 0.35);
 }
 
+button.internal-shell__nav-link--disabled {
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--app-muted);
+  opacity: .55;
+  cursor: not-allowed;
+  font-family: inherit;
+  text-align: left;
+}
+
 .internal-shell__badge {
   margin-left: auto;
   font-size: .62rem;
@@ -146,6 +157,23 @@
 .internal-shell__icon-btn:hover,
 .internal-shell__drawer-top button:hover {
   color: #17325c;
+}
+
+.internal-shell__dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 .75rem;
+  border: 1px solid var(--internal-border, #e2e8f0);
+  border-radius: 6px;
+  color: #17325c;
+  font-size: .78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.internal-shell__dashboard-link:hover {
+  border-color: #2876d2;
+  color: #2876d2;
 }
 
 .internal-shell__topbar-actions {

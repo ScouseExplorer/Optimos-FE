@@ -27,6 +27,13 @@ const MODULES = [
         entitlementKey: 'ai_chat',
     },
     {
+        title: 'Client Workspaces',
+        description: 'Manage up to five separate client profiles and their content analysis workspaces.',
+        route: '/workspaces',
+        badge: 'Agency',
+        entitlementKey: 'client_workspaces',
+    },
+    {
         title: 'Account Settings',
         description: 'Manage profile details, notifications, integrations, and security.',
         route: '/settings',

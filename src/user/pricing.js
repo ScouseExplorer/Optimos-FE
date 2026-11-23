@@ -1,31 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useSubscriptionData } from '../subscription/useSubscriptionData';
 import './pricing.css';
 
-// Placeholder plans until the backend exposes pricing.
-const DUMMY_PLANS = [
+const PLANS = [
   {
-    id: 'free',
-    name: 'Free',
-    price: '$0/mo',
-    desc: 'Try Optimos with the essentials.',
-    features: ['100 credits / month', '1 connected account', 'Basic AI chat'],
+    id: 'basic',
+    name: 'Basic',
+    monthly: '9.99',
+    annual: '7.99',
+    annualTotal: '£95.88/year',
+    desc: 'For individuals starting to take LinkedIn seriously.',
+    features: ['1 LinkedIn profile/workspace', 'Up to 30 posts analysed/month', 'Content effectiveness scoring', 'Hook and readability analysis', 'Basic engagement analytics', '30-day performance history'],
   },
   {
-    id: 'pro',
-    name: 'Pro',
-    price: '$29/mo',
-    desc: 'For creators growing their audience.',
-    features: ['5,000 credits / month', '5 connected accounts', 'Content scheduler', 'Usage analytics'],
+    id: 'growth',
+    name: 'Growth',
+    monthly: '24.99',
+    annual: '19.99',
+    annualTotal: '£239.88/year',
+    desc: 'For serious creators, founders, and professionals building an audience.',
+    popular: true,
+    features: ['Everything in Basic', 'Up to 150 posts analysed/month', 'Advanced engagement intelligence', 'Topic and pattern discovery', 'Personalised recommendations', '12-month performance history', 'Exportable analytics reports'],
   },
   {
     id: 'agency',
     name: 'Agency',
-    price: '$99/mo',
-    desc: 'For teams managing multiple brands.',
-    features: ['25,000 credits / month', 'Unlimited accounts', 'Team seats', 'Priority support'],
+    monthly: '79.99',
+    annual: '63.99',
+    annualTotal: '£767.88/year',
+    desc: 'For agencies and consultants managing multiple client profiles.',
+    features: ['Everything in Growth', 'Up to 5 client workspaces', 'Up to 750 posts analysed/month', 'Cross-client comparisons', 'White-label PDF reports', 'Team access for up to 3 users', 'Priority support'],
   },
 ];
 
@@ -76,27 +82,39 @@ function SignedInPlan() {
 
 export default function Pricing() {
   const { isAuthenticated } = useAuth();
+  const [annualBilling, setAnnualBilling] = useState(false);
 
   return (
     <div className="page">
       <header className="pricing-hero">
-        <span className="section__tag">Subscription</span>
-        <h1 className="pricing-hero__title">PLAN <span>DETAILS</span></h1>
+        <span className="section__tag">Simple, transparent pricing</span>
+        <h1 className="pricing-hero__title">Choose your <span>growth plan.</span></h1>
         <p className="pricing-hero__desc">
-          Plan limits and subscription status are loaded from your account backend.
-          Pricing is not available from the configured API.
+          Proposed GBP launch prices. Select a plan and continue to create or sign in to your account.
         </p>
+        <div className="billing-toggle" aria-label="Billing period">
+          <button type="button" className={!annualBilling ? 'billing-toggle__option billing-toggle__option--active' : 'billing-toggle__option'} onClick={() => setAnnualBilling(false)}>Monthly</button>
+          <button type="button" className={annualBilling ? 'billing-toggle__option billing-toggle__option--active' : 'billing-toggle__option'} onClick={() => setAnnualBilling(true)}>Annual</button>
+          <span className="save-badge">Save ~20%</span>
+        </div>
       </header>
       <section className="plans" aria-label="Available plans">
-        {DUMMY_PLANS.map(plan => (
+        {PLANS.map(plan => (
           <article key={plan.id} className={`plan plan--${plan.id}`}>
+            {plan.popular && <span className="popular-badge">Most popular</span>}
             <div className="plan__name">{plan.name}</div>
-            <div className="plan__price">{plan.price}</div>
+            <div className="plan__price">
+              <span className="price__currency">£</span>
+              <strong className="price__amount">{annualBilling ? plan.annual : plan.monthly}</strong>
+              <span className="price__period">/month</span>
+            </div>
+            {annualBilling && <p className="annual-total">{plan.annualTotal}, billed annually upfront</p>}
             <p className="plan__desc">{plan.desc}</p>
             <div className="plan__divider" />
-            <ul>
-              {plan.features.map(feature => <li key={feature}>{feature}</li>)}
+            <ul className="plan__features">
+              {plan.features.map(feature => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}
             </ul>
+            <p className="plan__limits">Usage limits apply. When a limit is reached, you can wait for the next billing period or upgrade.</p>
             <Link className="plan__cta" to={isAuthenticated ? '/subscription' : '/register'}>
               {isAuthenticated ? 'Choose plan' : 'Get started'}
             </Link>

@@ -1,0 +1,23 @@
+.workspaces-page { padding: 1.5rem 2rem 3rem; }
+.workspaces-hero { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
+.workspaces-kicker { color: #2876d2; font-size: .72rem; text-transform: uppercase; font-weight: 700; margin-bottom: .4rem; }
+.workspaces-hero h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
+.workspaces-hero p:last-child { color: var(--app-muted); margin-top: .45rem; }
+.workspaces-add, .workspaces-upgrade { border: 0; border-radius: 6px; background: #2876d2; color: #fff; padding: .72rem 1rem; text-decoration: none; font-weight: 600; }
+.workspaces-add:disabled { opacity: .55; cursor: not-allowed; }
+.workspaces-state { padding: 1.25rem; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-card); }
+.workspaces-state--error { border-color: #f59e0b; }
+.workspaces-state--error h2 { margin-bottom: .35rem; }
+.workspaces-state--error a { display: inline-block; margin-top: .75rem; color: #2876d2; }
+.workspaces-locked { border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-card); padding: 2rem; max-width: 620px; }
+.workspaces-locked > span { color: #b45309; font-size: .72rem; text-transform: uppercase; font-weight: 700; }
+.workspaces-locked h2 { margin: .65rem 0 .5rem; }
+.workspaces-locked p { color: var(--app-muted); line-height: 1.6; }
+.workspaces-upgrade { display: inline-block; margin-top: 1.25rem; }
+.workspaces-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.workspaces-summary article { border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-card); padding: 1.1rem; }
+.workspaces-summary span { display: block; color: var(--app-muted); font-size: .75rem; }
+.workspaces-summary strong { display: block; margin-top: .4rem; font-size: 1.25rem; }
+.workspaces-empty { margin-top: 1rem; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-card); padding: 2rem; }
+.workspaces-empty p { max-width: 620px; color: var(--app-muted); line-height: 1.6; margin-top: .45rem; }
+@media (max-width: 640px) { .workspaces-page { padding: 1rem; } .workspaces-hero { align-items: stretch; flex-direction: column; } .workspaces-summary { grid-template-columns: 1fr; } }

@@ -14,6 +14,7 @@ import UsagePage from './functionality/usage.jsx';
 import ExperiencesPage from './functionality/experiences.jsx';
 import OpinionsPage from './functionality/opinions.jsx';
 import PostsPage from './functionality/posts.jsx';
+import WorkspacesPage from './functionality/workspaces.jsx';
 import AdminDashboard from'./admin/admindashboard.jsx';
 import Login from './Login/Login.jsx';
 import CreateAccount from './Login/createaccount.jsx';
@@ -21,6 +22,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
 import NotAuthorized from './auth/NotAuthorized.jsx';
 import { apiClient } from './api/client';
+import { BarChart3, ChevronRight, Search, Sparkles, Target, Users } from 'lucide-react';
  
 /* ─── Nav ─── */
 function Nav() {
@@ -43,14 +45,13 @@ function Nav() {
         <span>Optimos</span>
       </Link>
       <ul className="nav__links">
-        <li><button type="button" onClick={() => jumpTo('services')}>Services</button></li>
+        <li><button type="button" onClick={() => jumpTo('features')}>Features</button></li>
         <li><Link to="/pricing">Pricing</Link></li>
-        <li><button type="button" onClick={() => jumpTo('why')}>Why us</button></li>
-        <li><button type="button" onClick={() => jumpTo('contact')}>Contact</button></li>
-        <li><Link to="/onboarding">Onboarding</Link></li>
+        <li><Link to={isAuthenticated ? '/dashboard' : '/dashboard-preview'}>{isAuthenticated ? 'Dashboard' : 'View dashboard preview'}</Link></li>
+        {!isAuthenticated && <li><Link to="/login">Login</Link></li>}
         <li>
-          <Link to={isAuthenticated ? '/dashboard' : '/login'} className="nav__cta">
-            {isAuthenticated ? 'Open app' : 'Get started'}
+          <Link to={isAuthenticated ? '/dashboard' : '/dashboard-preview'} className="nav__cta">
+            {isAuthenticated ? 'Open dashboard' : 'View dashboard preview'}
           </Link>
         </li>
         {isAdmin && <li><Link to="/admin">Admin</Link></li>}
@@ -95,20 +96,41 @@ function Marquee() {
  
 /* ─── Services ─── */
 const SERVICES = [
-  { color: 'violet', icon: '⚡', title: 'Profile Optimization',
-    desc: 'We audit and rewrite your profile to convert visitors into connections — headline, about, experience, the lot.' },
-  { color: 'cyan',   icon: '✍️', title: 'Content Strategy',
-    desc: 'AI-assisted post calendars, hooks, and formats tailored to your niche and audience behaviour.' },
-  { color: 'pink',   icon: '🔗', title: 'Connection Building',
-    desc: 'Targeted outreach sequences that grow your network with the right people, not just anyone.' },
-  { color: 'amber',  icon: '📊', title: 'Analytics & Reporting',
-    desc: "Clear dashboards that tell you what's working, what's not, and exactly what to do next week." },
+  { color: 'violet', icon: <Target size={21} aria-hidden="true" />, title: 'Content Intelligence',
+    desc: 'Assess hooks, readability, structure, specificity, interaction opportunities, and topic overlap with clear explanations.' },
+  { color: 'cyan', icon: <BarChart3 size={21} aria-hidden="true" />, title: 'Engagement Intelligence',
+    desc: 'Summarise observed engagement and compare posts only when the available data supports a valid comparison.' },
+  { color: 'pink', icon: <Sparkles size={21} aria-hidden="true" />, title: 'AI Content Assistant',
+    desc: 'Get practical help improving hooks, structure, clarity, and writing. Suggestions are generated, not measured evidence.' },
+  { color: 'amber', icon: <Search size={21} aria-hidden="true" />, title: 'Pattern Discovery',
+    desc: 'Identify useful topics and content patterns from your own observed outcomes to guide your next publishing decision.' },
 ];
  
 /* ─── Home page ─── */
 function Home() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [demoText, setDemoText] = useState('');
+  const [demoResult, setDemoResult] = useState(null);
+
+  const jumpToSection = sectionId => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const runDemo = () => {
+    const text = demoText.trim();
+    if (!text) return;
+    const words = text.split(/\s+/).filter(Boolean);
+    const sentences = text.split(/[.!?]+/).filter(part => part.trim());
+    const questionCount = (text.match(/\?/g) || []).length;
+    setDemoResult({
+      hook: words.length >= 8 ? 'Clear opening' : 'Strengthen the opening',
+      readability: words.length <= 220 ? 'Easy to scan' : 'Consider shorter sentences',
+      structure: sentences.length >= 3 ? 'Well segmented' : 'Add clearer sections',
+      specificity: /\b(percent|%|data|example|result|client|team|revenue|users?)\b/i.test(text) ? 'Specific detail present' : 'Add a concrete example',
+      interaction: questionCount > 0 ? 'Invites a response' : 'Add a relevant question',
+    });
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -130,42 +152,82 @@ function Home() {
  
         <div className="hero__badge">
           <span className="hero__badge-dot" />
-          LinkedIn Growth Platform
+          LinkedIn Content Intelligence
         </div>
  
         <h1 className="hero__title">
-          GROW YOUR<br />
-          <span className="t-cyan">LINKED</span>
-          <span className="t-grad">IN</span><br />
-          INFLUENCE
+          Stop guessing.<br />
+          <span className="t-cyan">Start growing</span>
+          <span className="t-grad"> on LinkedIn.</span>
         </h1>
  
         <p className="hero__sub">
-          Optimos turns your profile into a growth engine — smarter content,
-          deeper reach, real connections that matter.
+          Understand your content, discover what resonates with your audience,
+          and build a smarter LinkedIn growth strategy.
         </p>
  
         <div className="hero__actions">
-          <button className="btn-grad" onClick={() => navigate('/aichat')}>
-            Start for free
+          <button className="btn-grad" onClick={() => navigate('/register')}>
+            Start growing today
           </button>
-          <button className="btn-outline" onClick={() => navigate('/funchome')}>
-            See features →
+          <button className="btn-outline" onClick={() => jumpToSection('demo')}>
+            Explore the platform <ChevronRight size={16} aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="dashboard-preview" aria-label="Illustrative Optimos dashboard preview">
+          <div className="dashboard-preview__header">
+            <div>
+              <span className="dashboard-preview__eyebrow">Content overview</span>
+              <strong>Last 30 days</strong>
+            </div>
+            <span className="demo-label">Illustrative demo data</span>
+          </div>
+          <div className="dashboard-preview__metrics">
+            <div><span>Engagement rate</span><strong>4.8%</strong></div>
+            <div><span>Posts analysed</span><strong>24</strong></div>
+          </div>
+          <div className="dashboard-preview__chart" aria-label="Illustrative engagement trend chart">
+            <div className="chart-grid"><i /><i /><i /></div>
+            <svg viewBox="0 0 600 150" role="img" aria-label="Illustrative upward engagement trend">
+              <path d="M0 118 C80 112 100 82 170 92 S280 70 330 78 S430 35 600 48" fill="none" stroke="#2876D2" strokeWidth="5" strokeLinecap="round" />
+              <path d="M0 118 C80 112 100 82 170 92 S280 70 330 78 S430 35 600 48 L600 150 L0 150 Z" fill="rgba(40,118,210,.10)" />
+            </svg>
+          </div>
         </div>
  
       </section>
  
       <Marquee />
  
-      {/* SERVICES */}
-      <section className="section" id="services">
+      {/* PROBLEM */}
+      <section className="section" id="problem">
         <div className="section-inner">
-          <div className="section__tag">What we do</div>
-          <h2 className="section__title">EVERYTHING YOU NEED<br />TO STAND OUT</h2>
+          <div className="section__tag">The problem</div>
+          <h2 className="section__title">Your content deserves<br />more than guesswork.</h2>
+          <div className="problem-grid">
+            {[
+              ['Inconsistent growth', 'You publish regularly, but do not understand why some posts perform better than others.'],
+              ['No meaningful insights', 'Likes and comments are visible, but the useful patterns behind them remain unclear.'],
+              ['Content guesswork', 'You do not know which topics, hooks, structures, or formats deserve more attention.'],
+            ].map(([title, desc], index) => (
+              <article className="problem-card" key={title}>
+                <span>0{index + 1}</span>
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURES */}
+      <section className="section section--alt" id="features">
+        <div className="section-inner">
+          <div className="section__tag">Platform capabilities</div>
+          <h2 className="section__title">Understand the content.<br />Improve the next decision.</h2>
           <p className="section__desc">
-            A full toolkit designed around how LinkedIn actually works —
-            not how you assume it does.
+            Heuristic content scores assess characteristics. They are not predictions of future engagement.
           </p>
  
           <div className="services-grid">
@@ -180,6 +242,132 @@ function Home() {
         </div>
       </section>
  
+      {/* HOW IT WORKS */}
+      <section className="section" id="how">
+        <div className="section-inner">
+          <div className="section__tag">How it works</div>
+          <h2 className="section__title">From content to<br />a clearer strategy.</h2>
+          <div className="workflow-grid">
+            {[
+              ['Import your content', 'Bring in LinkedIn posts and relevant engagement data through supported ingestion methods.'],
+              ['Analyse your content', 'The engine examines content characteristics and the observed performance that is available.'],
+              ['Improve your strategy', 'Use understandable insights and recommendations to make better publishing decisions.'],
+            ].map(([title, desc], index) => (
+              <article className="workflow-step" key={title}>
+                <span>{index + 1}</span>
+                <h3>{title}</h3>
+                <p>{desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* INTERACTIVE DEMO */}
+      <section className="section section--demo" id="demo">
+        <div className="section-inner demo-layout">
+          <div>
+            <div className="section__tag">Sample demonstration</div>
+            <h2 className="section__title">Test the first<br />layer of insight.</h2>
+            <p className="section__desc">
+              Paste a sample post to explore a qualitative, heuristic assessment.
+              This local demo does not connect to a live analysis service or predict performance.
+            </p>
+          </div>
+          <div className="demo-panel">
+            <label htmlFor="demo-post">LinkedIn post</label>
+            <textarea
+              id="demo-post"
+              value={demoText}
+              onChange={event => setDemoText(event.target.value.slice(0, 3000))}
+              placeholder="Paste a LinkedIn post sample here..."
+              rows={8}
+            />
+            <div className="demo-panel__meta">
+              <span>{demoText.length} characters</span>
+              <button type="button" className="btn-grad" onClick={runDemo} disabled={!demoText.trim()}>
+                Analyse sample
+              </button>
+            </div>
+            {demoResult && (
+              <div className="demo-results" aria-live="polite">
+                {Object.entries(demoResult).map(([dimension, result]) => (
+                  <div className="demo-result" key={dimension}>
+                    <span>{dimension.replace(/([A-Z])/g, ' $1')}</span>
+                    <strong>{result}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* USE CASES */}
+      <section className="section" id="use-cases">
+        <div className="section-inner">
+          <div className="section__tag">Built for clear use cases</div>
+          <h2 className="section__title">A smarter strategy,<br />for every kind of profile.</h2>
+          <div className="use-case-grid">
+            {[
+              ['Individual professionals', 'Build a credible personal brand with a clearer understanding of your own content.', <Users size={20} aria-hidden="true" />],
+              ['Founders', 'Develop consistent awareness and make better decisions about the stories behind your business.', <Target size={20} aria-hidden="true" />],
+              ['Creators', 'Discover repeatable formats and topics that deserve a place in your publishing strategy.', <Sparkles size={20} aria-hidden="true" />],
+              ['Consultants & agencies', 'Compare, explain, and report on client content with a structured analysis workflow.', <BarChart3 size={20} aria-hidden="true" />],
+            ].map(([title, desc, icon]) => (
+              <article className="use-case" key={title}>{icon}<h3>{title}</h3><p>{desc}</p></article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PRICING PREVIEW */}
+      <section className="section section--alt" id="pricing-preview">
+        <div className="section-inner">
+          <div className="section__tag">Pricing</div>
+          <h2 className="section__title">Start with what fits.<br />Upgrade as your strategy grows.</h2>
+          <div className="pricing-preview-grid">
+            {[
+              ['Basic', '£9.99', 'Individuals starting to take LinkedIn seriously'],
+              ['Growth', '£24.99', 'Creators, founders, and professionals building an audience'],
+              ['Agency', '£79.99', 'Consultants and teams managing multiple client profiles'],
+            ].map(([name, price, desc]) => (
+              <article className={name === 'Growth' ? 'pricing-preview pricing-preview--popular' : 'pricing-preview'} key={name}>
+                {name === 'Growth' && <span className="popular-label">Most popular</span>}
+                <h3>{name}</h3>
+                <p className="pricing-preview__price">{price}<span>/month</span></p>
+                <p>{desc}</p>
+                <button type="button" className="btn-outline pricing-preview__cta" onClick={() => navigate('/pricing')}>View plan</button>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="section" id="faq">
+        <div className="section-inner faq-layout">
+          <div>
+            <div className="section__tag">Frequently asked questions</div>
+            <h2 className="section__title">Clear answers.<br />No inflated claims.</h2>
+          </div>
+          <div className="faq-list">
+            <details>
+              <summary>Does Optimos predict future post performance?</summary>
+              <p>No. Current analysis is heuristic and content-focused, while engagement summaries reflect observed data. Performance prediction is not advertised as a working model.</p>
+            </details>
+            <details>
+              <summary>Does Optimos connect directly to LinkedIn?</summary>
+              <p>Direct LinkedIn account connectivity is not yet implemented. Supported workflows should use importing or ingestion of available post and engagement data.</p>
+            </details>
+            <details>
+              <summary>What happens when I reach a usage limit?</summary>
+              <p>Limits are intended to be explained clearly. You can wait for the next billing period or upgrade to a plan with a suitable allowance.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
       {/* WHY */}
       <section className="section section--alt" id="why">
         <div className="section-inner">
@@ -187,10 +375,10 @@ function Home() {
  
             <div>
               <div className="section__tag">Why Optimos</div>
-              <h2 className="section__title">BUILT FOR<br />REAL GROWTH</h2>
+              <h2 className="section__title">Understand more.<br />Publish with purpose.</h2>
               <p className="section__desc">
-                No vanity metrics. No fluff. Just strategies that move the
-                needle on reach, relevance, and revenue.
+                Optimos helps professionals interpret observed engagement and content
+                characteristics, then identify useful patterns for the next post.
               </p>
  
               <div className="why-checks">
@@ -330,6 +518,7 @@ function AppRoutes() {
         <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <CreateAccount />} />
         <Route path="/aichat" element={<ProtectedRoute><ChatApp /></ProtectedRoute>} />
         <Route path="/funchome" element={<ProtectedRoute><Functionality /></ProtectedRoute>} />
+        <Route path="/dashboard-preview" element={<Dashboard />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
         <Route path="/contentscheduler" element={<ProtectedRoute><ContentScheduler /></ProtectedRoute>} />
@@ -345,6 +534,7 @@ function AppRoutes() {
         <Route path="/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
         <Route path="/credits" element={<ProtectedRoute><CreditsPage /></ProtectedRoute>} />
         <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />
+        <Route path="/workspaces" element={<ProtectedRoute><WorkspacesPage /></ProtectedRoute>} />
         <Route path="/experiences" element={<ProtectedRoute><ExperiencesPage /></ProtectedRoute>} />
         <Route path="/opinions" element={<ProtectedRoute><OpinionsPage /></ProtectedRoute>} />
         <Route path="/posts" element={<ProtectedRoute><PostsPage /></ProtectedRoute>} />

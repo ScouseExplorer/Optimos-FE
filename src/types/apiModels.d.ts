@@ -89,6 +89,9 @@ export interface Entitlements {
   credits_balance?: number;
   messages_remaining?: number;
   monthly_limit?: number;
+  max_client_workspaces?: number;
+  client_workspace_limit?: number;
+  permitted_profiles?: number;
 }
 
 export interface UsageSummary {
