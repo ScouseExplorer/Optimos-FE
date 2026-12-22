@@ -16,7 +16,7 @@ const readWorkspaceLimit = entitlements => {
     if (Number.isFinite(parsed) && parsed >= 0) return parsed;
   }
 
-  return 5;
+  return null;
 };
 
 export default function WorkspacesPage() {
@@ -30,7 +30,7 @@ export default function WorkspacesPage() {
 
   const agencyOnly = !isLoading && tier === 'agency';
   const featureEnabled = !isLoading && canUseFeature('client_workspaces');
-  const hasAccess = agencyOnly || featureEnabled;
+  const hasAccess = agencyOnly && featureEnabled;
   const workspaceLimit = readWorkspaceLimit(entitlements);
 
   return (
@@ -59,7 +59,7 @@ export default function WorkspacesPage() {
           <section className="workspaces-locked">
             <span>Agency plan required</span>
             <h2>Client workspaces are not included in the {tier || 'current'} plan.</h2>
-            <p>Upgrade to Agency to create and manage up to {workspaceLimit} client workspaces.</p>
+            <p>Client workspaces require an active Agency subscription with the workspace entitlement enabled.</p>
             <Link className="workspaces-upgrade" to="/pricing">View Agency plan</Link>
           </section>
         )}
@@ -68,15 +68,14 @@ export default function WorkspacesPage() {
           <>
             <div className="workspaces-summary">
               <article><span>Plan</span><strong>Agency</strong></article>
-              <article><span>Workspace limit</span><strong>{workspaceLimit}</strong></article>
-              <article><span>Current workspaces</span><strong>0</strong></article>
+              <article><span>Workspace limit</span><strong>{workspaceLimit ?? 'Not provided'}</strong></article>
             </div>
 
             <section className="workspaces-empty">
-              <h2>No client workspaces yet</h2>
+              <h2>Workspace management is not connected</h2>
               <p>
-                Workspace creation requires the backend client-workspace API. This screen will remain
-                read-only until workspace records and team permissions are available.
+                The backend has not exposed client workspace listing and management endpoints yet.
+                No workspace count or sample client data is being shown.
               </p>
             </section>
           </>

@@ -3,6 +3,7 @@ import { Send, Bot, User, Trash2, RefreshCcw } from 'lucide-react';
 import './aichat.css';
 import InternalAppShell from '../layout/InternalAppShell.jsx';
 import { chatService } from '../api/chatService';
+import { creditsService } from '../api/creditsService';
 import { useSubscriptionData } from '../subscription/useSubscriptionData';
 
 const FALLBACK_ID_PREFIX = 'tmp_chat_';
@@ -22,6 +23,7 @@ const extractMessages = chat => {
     chat?.input ||
     '';
   const assistantText =
+    chat?.ai_response ||
     chat?.assistant_message ||
     chat?.ai_message ||
     chat?.response ||
@@ -58,19 +60,36 @@ const ChatApp = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isClearing, setIsClearing] = useState(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
+  const [walletBalance, setWalletBalance] = useState(null);
+  const [isLoadingWallet, setIsLoadingWallet] = useState(true);
   const messagesEndRef = useRef(null);
   const {
     tier,
-    creditsBalance,
-    usageSummary,
     isLoading: isLoadingEntitlements,
     canUseFeature,
   } = useSubscriptionData();
 
-  const isChatLocked = !isLoadingEntitlements && !canUseFeature('ai_chat');
+  const isChatLocked = !isLoadingEntitlements && !canUseFeature('generate_post');
 
   const canMoveBack = offset > 0;
   const canMoveNext = offset + limit < total;
+
+  const refreshWallet = useCallback(async () => {
+    try {
+      const wallet = await creditsService.getWallet();
+      const balance = wallet?.balance ?? wallet?.credits_balance ?? wallet?.credits;
+      const parsed = balance == null || balance === '' ? NaN : Number(balance);
+      setWalletBalance(Number.isFinite(parsed) ? parsed : null);
+    } catch (error) {
+      setWalletBalance(null);
+    } finally {
+      setIsLoadingWallet(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshWallet();
+  }, [refreshWallet]);
 
   const normalizeChat = useCallback(chat => {
     const stableId = chat?.id || chat?.chat_id || `${FALLBACK_ID_PREFIX}${Date.now()}_${Math.random().toString(16).slice(2)}`;
@@ -151,6 +170,7 @@ const ChatApp = () => {
       setChats(previous => previous.filter(chat => !chat.isOptimistic));
       setErrorMessage(error?.message || 'Unable to send message right now.');
     } finally {
+      await refreshWallet();
       setIsSubmitting(false);
     }
   };
@@ -236,14 +256,7 @@ const ChatApp = () => {
         <div className="chat-entitlements" aria-label="Chat limits and plan">
           <span>Tier: <strong>{tier}</strong></span>
           <span>
-            Usage: <strong>
-              {Number.isFinite(usageSummary.remaining) ? usageSummary.remaining.toLocaleString() : 'N/A'}
-              {' / '}
-              {Number.isFinite(usageSummary.limit) ? usageSummary.limit.toLocaleString() : 'N/A'}
-            </strong>
-          </span>
-          <span>
-            Credits: <strong>{Number.isFinite(creditsBalance) ? creditsBalance.toLocaleString() : 'N/A'}</strong>
+            Credits: <strong>{isLoadingWallet ? 'Loading...' : Number.isFinite(walletBalance) ? walletBalance.toLocaleString() : 'N/A'}</strong>
           </span>
         </div>
 

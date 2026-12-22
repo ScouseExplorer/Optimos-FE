@@ -69,7 +69,7 @@ const readFeatureValue = (featureMap, featureKey) => {
   return false;
 };
 
-export function useSubscriptionData(enabled = true) {
+export function useSubscriptionData() {
   const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
   const [entitlements, setEntitlements] = useState(null);
@@ -99,12 +99,8 @@ export function useSubscriptionData(enabled = true) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) {
-      setIsLoading(false);
-      return;
-    }
     refresh();
-  }, [enabled, refresh]);
+  }, [refresh]);
 
   const featureMap = useMemo(() => buildFeatureMap(entitlements), [entitlements]);
 
@@ -128,13 +124,14 @@ export function useSubscriptionData(enabled = true) {
     const limit =
       asNumber(usage?.monthly_limit) ??
       asNumber(usage?.limit) ??
-      asNumber(entitlements?.monthly_limit);
+      asNumber(entitlements?.monthly_limit) ??
+      asNumber(subscription?.messages_limit);
 
     return {
       remaining,
       limit,
     };
-  }, [entitlements?.messages_remaining, entitlements?.monthly_limit, usage?.limit, usage?.messages_remaining, usage?.monthly_limit, usage?.remaining]);
+  }, [entitlements?.messages_remaining, entitlements?.monthly_limit, subscription?.messages_limit, usage?.limit, usage?.messages_remaining, usage?.monthly_limit, usage?.remaining]);
 
   const canUseFeature = useCallback((featureKey) => readFeatureValue(featureMap, featureKey), [featureMap]);
 

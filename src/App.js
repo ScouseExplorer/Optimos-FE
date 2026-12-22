@@ -47,11 +47,11 @@ function Nav() {
       <ul className="nav__links">
         <li><button type="button" onClick={() => jumpTo('features')}>Features</button></li>
         <li><Link to="/pricing">Pricing</Link></li>
-        <li><Link to={isAuthenticated ? '/dashboard' : '/dashboard-preview'}>{isAuthenticated ? 'Dashboard' : 'View dashboard preview'}</Link></li>
+        <li><Link to={isAuthenticated ? '/dashboard' : '/login'}>{isAuthenticated ? 'Dashboard' : 'Login'}</Link></li>
         {!isAuthenticated && <li><Link to="/login">Login</Link></li>}
         <li>
-          <Link to={isAuthenticated ? '/dashboard' : '/dashboard-preview'} className="nav__cta">
-            {isAuthenticated ? 'Open dashboard' : 'View dashboard preview'}
+          <Link to={isAuthenticated ? '/dashboard' : '/register'} className="nav__cta">
+            {isAuthenticated ? 'Open dashboard' : 'Get started'}
           </Link>
         </li>
         {isAdmin && <li><Link to="/admin">Admin</Link></li>}
@@ -110,26 +110,9 @@ const SERVICES = [
 function Home() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [demoText, setDemoText] = useState('');
-  const [demoResult, setDemoResult] = useState(null);
 
   const jumpToSection = sectionId => {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const runDemo = () => {
-    const text = demoText.trim();
-    if (!text) return;
-    const words = text.split(/\s+/).filter(Boolean);
-    const sentences = text.split(/[.!?]+/).filter(part => part.trim());
-    const questionCount = (text.match(/\?/g) || []).length;
-    setDemoResult({
-      hook: words.length >= 8 ? 'Clear opening' : 'Strengthen the opening',
-      readability: words.length <= 220 ? 'Easy to scan' : 'Consider shorter sentences',
-      structure: sentences.length >= 3 ? 'Well segmented' : 'Add clearer sections',
-      specificity: /\b(percent|%|data|example|result|client|team|revenue|users?)\b/i.test(text) ? 'Specific detail present' : 'Add a concrete example',
-      interaction: questionCount > 0 ? 'Invites a response' : 'Add a relevant question',
-    });
   };
 
   useEffect(() => {
@@ -170,32 +153,11 @@ function Home() {
           <button className="btn-grad" onClick={() => navigate('/register')}>
             Start growing today
           </button>
-          <button className="btn-outline" onClick={() => jumpToSection('demo')}>
+          <button className="btn-outline" onClick={() => jumpToSection('features')}>
             Explore the platform <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="dashboard-preview" aria-label="Illustrative Optimos dashboard preview">
-          <div className="dashboard-preview__header">
-            <div>
-              <span className="dashboard-preview__eyebrow">Content overview</span>
-              <strong>Last 30 days</strong>
-            </div>
-            <span className="demo-label">Illustrative demo data</span>
-          </div>
-          <div className="dashboard-preview__metrics">
-            <div><span>Engagement rate</span><strong>4.8%</strong></div>
-            <div><span>Posts analysed</span><strong>24</strong></div>
-          </div>
-          <div className="dashboard-preview__chart" aria-label="Illustrative engagement trend chart">
-            <div className="chart-grid"><i /><i /><i /></div>
-            <svg viewBox="0 0 600 150" role="img" aria-label="Illustrative upward engagement trend">
-              <path d="M0 118 C80 112 100 82 170 92 S280 70 330 78 S430 35 600 48" fill="none" stroke="#2876D2" strokeWidth="5" strokeLinecap="round" />
-              <path d="M0 118 C80 112 100 82 170 92 S280 70 330 78 S430 35 600 48 L600 150 L0 150 Z" fill="rgba(40,118,210,.10)" />
-            </svg>
-          </div>
-        </div>
- 
       </section>
  
       <Marquee />
@@ -263,46 +225,6 @@ function Home() {
         </div>
       </section>
 
-      {/* INTERACTIVE DEMO */}
-      <section className="section section--demo" id="demo">
-        <div className="section-inner demo-layout">
-          <div>
-            <div className="section__tag">Sample demonstration</div>
-            <h2 className="section__title">Test the first<br />layer of insight.</h2>
-            <p className="section__desc">
-              Paste a sample post to explore a qualitative, heuristic assessment.
-              This local demo does not connect to a live analysis service or predict performance.
-            </p>
-          </div>
-          <div className="demo-panel">
-            <label htmlFor="demo-post">LinkedIn post</label>
-            <textarea
-              id="demo-post"
-              value={demoText}
-              onChange={event => setDemoText(event.target.value.slice(0, 3000))}
-              placeholder="Paste a LinkedIn post sample here..."
-              rows={8}
-            />
-            <div className="demo-panel__meta">
-              <span>{demoText.length} characters</span>
-              <button type="button" className="btn-grad" onClick={runDemo} disabled={!demoText.trim()}>
-                Analyse sample
-              </button>
-            </div>
-            {demoResult && (
-              <div className="demo-results" aria-live="polite">
-                {Object.entries(demoResult).map(([dimension, result]) => (
-                  <div className="demo-result" key={dimension}>
-                    <span>{dimension.replace(/([A-Z])/g, ' $1')}</span>
-                    <strong>{result}</strong>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* USE CASES */}
       <section className="section" id="use-cases">
         <div className="section-inner">
@@ -328,7 +250,8 @@ function Home() {
           <h2 className="section__title">Start with what fits.<br />Upgrade as your strategy grows.</h2>
           <div className="pricing-preview-grid">
             {[
-              ['Basic', '£9.99', 'Individuals starting to take LinkedIn seriously'],
+              ['Free', '£0', 'A basic starting point for exploring Optimos'],
+              ['Pro', '£9.99', 'Individuals starting to take LinkedIn seriously'],
               ['Growth', '£24.99', 'Creators, founders, and professionals building an audience'],
               ['Agency', '£79.99', 'Consultants and teams managing multiple client profiles'],
             ].map(([name, price, desc]) => (
@@ -518,7 +441,6 @@ function AppRoutes() {
         <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <CreateAccount />} />
         <Route path="/aichat" element={<ProtectedRoute><ChatApp /></ProtectedRoute>} />
         <Route path="/funchome" element={<ProtectedRoute><Functionality /></ProtectedRoute>} />
-        <Route path="/dashboard-preview" element={<Dashboard />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
         <Route path="/contentscheduler" element={<ProtectedRoute><ContentScheduler /></ProtectedRoute>} />

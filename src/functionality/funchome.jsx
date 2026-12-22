@@ -24,7 +24,7 @@ const MODULES = [
         description: 'Generate hooks, rewrite posts, and brainstorm strategy prompts quickly.',
         route: '/aichat',
         badge: 'Beta',
-        entitlementKey: 'ai_chat',
+        entitlementKey: 'generate_post',
     },
     {
         title: 'Client Workspaces',

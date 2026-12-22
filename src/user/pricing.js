@@ -6,8 +6,17 @@ import './pricing.css';
 
 const PLANS = [
   {
-    id: 'basic',
-    name: 'Basic',
+    id: 'free',
+    name: 'Free',
+    monthly: '0',
+    annual: '0',
+    desc: 'A basic starting point for exploring Optimos.',
+    features: [],
+    limits: 'Available features and usage limits depend on your account entitlements.',
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
     monthly: '9.99',
     annual: '7.99',
     annualTotal: '£95.88/year',
@@ -22,7 +31,7 @@ const PLANS = [
     annualTotal: '£239.88/year',
     desc: 'For serious creators, founders, and professionals building an audience.',
     popular: true,
-    features: ['Everything in Basic', 'Up to 150 posts analysed/month', 'Advanced engagement intelligence', 'Topic and pattern discovery', 'Personalised recommendations', '12-month performance history', 'Exportable analytics reports'],
+    features: ['Everything in Pro', 'Up to 150 posts analysed/month', 'Advanced engagement intelligence', 'Topic and pattern discovery', 'Personalised recommendations', '12-month performance history', 'Exportable analytics reports'],
   },
   {
     id: 'agency',
@@ -108,13 +117,13 @@ export default function Pricing() {
               <strong className="price__amount">{annualBilling ? plan.annual : plan.monthly}</strong>
               <span className="price__period">/month</span>
             </div>
-            {annualBilling && <p className="annual-total">{plan.annualTotal}, billed annually upfront</p>}
+            {annualBilling && plan.annualTotal && <p className="annual-total">{plan.annualTotal}, billed annually upfront</p>}
             <p className="plan__desc">{plan.desc}</p>
             <div className="plan__divider" />
             <ul className="plan__features">
               {plan.features.map(feature => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}
             </ul>
-            <p className="plan__limits">Usage limits apply. When a limit is reached, you can wait for the next billing period or upgrade.</p>
+            <p className="plan__limits">{plan.limits || 'Usage limits apply. When a limit is reached, you can wait for the next billing period or upgrade.'}</p>
             <Link className="plan__cta" to={isAuthenticated ? '/subscription' : '/register'}>
               {isAuthenticated ? 'Choose plan' : 'Get started'}
             </Link>

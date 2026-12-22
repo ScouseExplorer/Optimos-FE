@@ -2,16 +2,9 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 
-const DEV_AUTH_BYPASS_ENABLED =
-  process.env.NODE_ENV !== 'production' && process.env.REACT_APP_DEV_BYPASS_AUTH === 'true';
-
 export default function ProtectedRoute({ children, requireAdmin = false }) {
   const { isAuthenticated, isBootstrapping, isAdmin } = useAuth();
   const location = useLocation();
-
-  if (DEV_AUTH_BYPASS_ENABLED && !requireAdmin) {
-    return children;
-  }
 
   if (isBootstrapping) {
     return (

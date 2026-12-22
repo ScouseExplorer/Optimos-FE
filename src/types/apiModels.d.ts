@@ -57,6 +57,7 @@ export interface ChatResponse {
   id?: string | number;
   chat_id?: string | number;
   user_message?: string;
+  ai_response?: string;
   assistant_response?: string;
   response?: string;
   ai_message?: string;
@@ -78,6 +79,8 @@ export interface Subscription {
   status?: string;
   renews_at?: ISODateString;
   credits_balance?: number;
+  messages_limit?: number;
+  messages_used?: number;
 }
 
 export interface Entitlements {
